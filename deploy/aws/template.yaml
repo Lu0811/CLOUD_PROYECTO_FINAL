@@ -1,0 +1,75 @@
+# AWS SAM Template — Sistema RRHH Backend (Lambda + API Gateway)
+#
+# Despliegue:
+#   cd deploy/aws
+#   sam build
+#   sam deploy --guided
+#
+# Pre-requisito: RDS MySQL ya creado con el schema importado.
+
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Sistema RRHH — Backend API (Express en Lambda)
+
+Parameters:
+  DatabaseUrl:
+    Type: String
+    Description: URL de conexión a RDS (mysql://user:pass@host:3306/sistema_rrhh?ssl=true)
+    NoEcho: true
+  JwtSecret:
+    Type: String
+    Description: Secreto JWT (mínimo 32 caracteres, aleatorio)
+    NoEcho: true
+  FrontendUrl:
+    Type: String
+    Description: URL del frontend desplegado (para CORS)
+    Default: https://rrhh.ejemplo.com
+  ApiPeruToken:
+    Type: String
+    Description: Token de apiperu.dev para consulta de DNI (opcional)
+    Default: ''
+    NoEcho: true
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 512
+    Runtime: nodejs20.x
+    Environment:
+      Variables:
+        NODE_ENV: production
+        DEPLOY_MODE: cloud
+        TZ: America/Lima
+
+Resources:
+  RRHHApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../backend/
+      Handler: src/lambda.handler
+      Description: API REST del Sistema RRHH
+      Environment:
+        Variables:
+          DATABASE_URL: !Ref DatabaseUrl
+          DB_POOL_SIZE: '2'
+          JWT_SECRET: !Ref JwtSecret
+          JWT_EXPIRES_IN: 8h
+          FRONTEND_URL: !Ref FrontendUrl
+          TRUST_PROXY: '2'
+          APIPERU_TOKEN: !Ref ApiPeruToken
+      Events:
+        ApiCatchAll:
+          Type: HttpApi
+          Properties:
+            Path: /api/{proxy+}
+            Method: ANY
+        ApiRoot:
+          Type: HttpApi
+          Properties:
+            Path: /api
+            Method: ANY
+
+Outputs:
+  ApiUrl:
+    Description: URL base de la API
+    Value: !Sub 'https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
