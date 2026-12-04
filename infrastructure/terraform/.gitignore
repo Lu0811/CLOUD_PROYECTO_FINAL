@@ -1,0 +1,27 @@
+# Terraform cache and state files
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Sensitive variable values (example files remain trackable)
+*.tfvars
+*.tfvars.json
+
+# Saved execution plans
+*.tfplan
+*.tfplan.*
+*.plan
+tfplan
+tfplan.*
+
+# Environment files
+.env
+.env.*
+
+# Crash and error logs
+crash.log
+crash.*.log
+*.log
+
+# Keep the provider dependency lock file trackable
+!.terraform.lock.hcl
