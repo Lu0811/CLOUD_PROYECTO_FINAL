@@ -1,4 +1,5 @@
 import mysql from 'mysql2/promise'
+import { readFileSync } from 'node:fs'
 import './env.js'
 
 // DATABASE_URL tiene prioridad (formato cloud: mysql://user:pass@host:port/db).
@@ -13,7 +14,11 @@ function buildPoolConfig() {
       user: decodeURIComponent(url.username),
       password: decodeURIComponent(url.password),
       database: url.pathname.replace(/^\//, ''),
-      ssl: url.searchParams.get('ssl') === 'true' ? { rejectUnauthorized: true } : undefined
+      ssl: url.searchParams.get('ssl') === 'true' ? {
+        ca: process.env.DB_SSL_CA_PATH ? readFileSync(process.env.DB_SSL_CA_PATH) : undefined,
+        rejectUnauthorized: true,
+        verifyIdentity: true
+      } : undefined
     }
   }
   return {
