@@ -22,3 +22,38 @@ output "internet_gateway_id" {
   description = "ID of the Internet Gateway attached to the project VPC."
   value       = aws_internet_gateway.main.id
 }
+
+output "rds_identifier" {
+  description = "Identifier of the development RDS MySQL instance."
+  value       = aws_db_instance.main.identifier
+}
+
+output "rds_endpoint" {
+  description = "RDS DNS endpoint including the MySQL port."
+  value       = aws_db_instance.main.endpoint
+}
+
+output "rds_address" {
+  description = "RDS DNS hostname for TLS hostname verification."
+  value       = aws_db_instance.main.address
+}
+
+output "rds_port" {
+  description = "MySQL listener port."
+  value       = aws_db_instance.main.port
+}
+
+output "rds_database_name" {
+  description = "Initial application database name; no SQL schema is imported by Terraform."
+  value       = aws_db_instance.main.db_name
+}
+
+output "rds_security_group_id" {
+  description = "Security Group ID restricting MySQL access to the developer."
+  value       = aws_security_group.rds.id
+}
+
+output "rds_master_secret_arn" {
+  description = "ARN of the RDS-managed Secrets Manager secret; no secret value is read by Terraform."
+  value       = aws_db_instance.main.master_user_secret[0].secret_arn
+}
