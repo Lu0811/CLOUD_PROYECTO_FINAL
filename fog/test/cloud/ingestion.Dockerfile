@@ -5,6 +5,7 @@ RUN npm ci --omit=dev --no-audit --no-fund
 WORKDIR /app
 COPY backend/src/fog/ backend/src/fog/
 COPY backend/src/routes/fogRoutes.js backend/src/routes/fogRoutes.js
+COPY backend/src/routes/fogMonitoringRoutes.js backend/src/routes/fogMonitoringRoutes.js
 COPY backend/test/fog/ backend/test/fog/
 COPY fog/package.json fog/package.json
 COPY fog/src/ fog/src/

@@ -1,0 +1,47 @@
+const metricKeys = ['events', 'pending', 'accepted', 'blocked', 'rejected']
+export function validateHeartbeat(body, actor) {
+  if (body?.contractVersion !== 1 || body.nodeId !== actor.nodeId || body.branchId !== actor.branchId ||
+      !Array.isArray(body.deviceIds) || !body.deviceIds.length || body.deviceIds.some(id => !actor.deviceIds.includes(id))) throw new Error('INVALID_TELEMETRY')
+  if (!Number.isFinite(Date.parse(body.observedAt)) || new Date(body.observedAt).toISOString() !== body.observedAt || Date.parse(body.observedAt) > Date.now() + 60000) throw new Error('INVALID_TELEMETRY')
+  for (const key of metricKeys) if (!Number.isSafeInteger(body.metrics?.[key]) || body.metrics[key] < 0) throw new Error('INVALID_TELEMETRY')
+  const m = body.metrics
+  if (m.pending + m.accepted !== m.events || m.blocked + m.rejected > m.pending) throw new Error('INVALID_TELEMETRY')
+  if (body.agentVersion !== null && (typeof body.agentVersion !== 'string' || body.agentVersion.length > 64)) throw new Error('INVALID_TELEMETRY')
+  if (body.lastSuccessfulSync !== null && (typeof body.lastSuccessfulSync !== 'string' || !Number.isFinite(Date.parse(body.lastSuccessfulSync)))) throw new Error('INVALID_TELEMETRY')
+  return { lastSuccessfulSync: body.lastSuccessfulSync, contractVersion: 1, nodeId: actor.nodeId, branchId: actor.branchId, deviceIds: [...new Set(body.deviceIds)], observedAt: body.observedAt,
+    agentVersion: body.agentVersion, metrics: Object.fromEntries(metricKeys.map(key => [key, m[key]])) }
+}
+export function classifyHeartbeat(snapshot, now, freshnessMs) {
+  if (!snapshot) return { status: 'unknown', stale: true, ageMs: null }
+  const ageMs = Math.max(0, now - Date.parse(snapshot.receivedAt))
+  return { status: ageMs <= freshnessMs ? 'online' : 'unreachable', stale: ageMs > freshnessMs, ageMs }
+}
+export class FogMonitoring {
+  constructor({ pool, registry, freshnessMs = 90000 }) { this.pool = pool; this.registry = registry; this.freshnessMs = freshnessMs }
+  async heartbeat(body, actor) {
+    const value = validateHeartbeat(body, actor)
+    const observed = value.observedAt.slice(0, -1).replace('T', ' ')
+    await this.pool.execute(`INSERT INTO fog_node_snapshots (node_id, observed_at, received_at, snapshot_json) VALUES (?, ?, UTC_TIMESTAMP(3), ?)
+      ON DUPLICATE KEY UPDATE received_at=IF(VALUES(observed_at)>observed_at,VALUES(received_at),received_at),
+      snapshot_json=IF(VALUES(observed_at)>observed_at,VALUES(snapshot_json),snapshot_json), observed_at=GREATEST(observed_at,VALUES(observed_at))`,
+    [actor.nodeId, observed, JSON.stringify(value)])
+    return { accepted: true }
+  }
+  async read() {
+    const [rows] = await this.pool.query("SELECT node_id, DATE_FORMAT(received_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS received_at, snapshot_json FROM fog_node_snapshots")
+    const now = Date.now()
+    const nodes = [...new Map(this.registry.map(entry => [entry.nodeId, entry])).values()].map(entry => {
+      const row = rows.find(row => row.node_id === entry.nodeId)
+      const snapshot = row ? (typeof row.snapshot_json === 'string' ? JSON.parse(row.snapshot_json) : row.snapshot_json) : null
+      const valid = snapshot?.branchId === entry.branchId && snapshot.deviceIds.every(id => entry.deviceIds.includes(id))
+      const report = valid ? { ...snapshot, receivedAt: row.received_at } : null
+      const connectivity = classifyHeartbeat(report, now, this.freshnessMs)
+      const metricsAgeMs = report ? Math.max(0, now - Date.parse(report.observedAt)) : null
+      return { nodeId: entry.nodeId, branchId: entry.branchId, deviceIds: entry.deviceIds, report, ...connectivity, metricsAgeMs, stale: connectivity.stale || metricsAgeMs > this.freshnessMs }
+    })
+    const [counts] = await this.pool.query("SELECT COUNT(*) AS events, COALESCE(SUM(simulated),0) AS simulated, COALESCE(SUM(processing_status='pending'),0) AS processingPending FROM fog_ingested_events")
+    const [activity] = await this.pool.query('SELECT event_id AS eventId,node_id AS nodeId,ingested_at AS acceptedAt,simulated,processing_status AS processingStatus FROM fog_ingested_events ORDER BY ingested_at DESC LIMIT 20')
+    const reported = Object.fromEntries(metricKeys.map(key => [key, nodes.reduce((sum, node) => sum + (node.report?.metrics[key] || 0), 0)]))
+    return { nodes, summary: { freshnessMs: this.freshnessMs, registered: nodes.length, online: nodes.filter(n => n.status === 'online').length, staleOrUnavailable: nodes.filter(n => n.status !== 'online').length, staleMetricsNodes: nodes.filter(n => n.stale).length, reportedNodes: nodes.filter(n => n.report).length, reported, cloud: counts[0] }, activity }
+  }
+}

@@ -462,3 +462,10 @@ Express and acknowledge durable SQS acceptance through the same version 1 receip
 authoritative processing remains separate and must be idempotent. Moving the web
 application to ECR/ECS/Fargate behind an ALB does not change the Fog core.
 No Stage 5/6 resources, dashboard, physical-device adapter or Stage 4.8 were implemented.
+
+## Monitoring — Stage 4.8
+
+The existing administrator UI now includes Monitoreo Fog. See
+[monitoring architecture, contracts and demonstration](docs/monitoring.md).
+
+Deployment review and isolated manual UI commands: [deployment readiness](docs/deployment-readiness.md).

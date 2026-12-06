@@ -1,7 +1,7 @@
 import { Router, json } from 'express'
 import { MAX_BODY_BYTES } from '../../../fog/src/contracts/ingestion.js'
 
-export function createFogRouter({ service, authenticate }) {
+export function createFogRouter({ service, authenticate, monitoring }) {
   const router = Router()
   router.use((req, res, next) => {
     res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' })
@@ -9,6 +9,11 @@ export function createFogRouter({ service, authenticate }) {
     req.fogNode = authenticate(req.headers.authorization)
     if (!req.fogNode) return res.status(401).json({ code: 'INVALID_NODE_CREDENTIAL', retryable: false })
     next()
+  })
+  router.post('/v1/heartbeat', json({ limit: 8192 }), async (req, res) => {
+    if (!monitoring) return res.sendStatus(503)
+    try { res.json(await monitoring.heartbeat(req.body, req.fogNode)) }
+    catch (error) { res.status(error.message === 'INVALID_TELEMETRY' ? 400 : 503).json({ code: error.message === 'INVALID_TELEMETRY' ? 'INVALID_TELEMETRY' : 'MONITORING_UNAVAILABLE' }) }
   })
   router.post('/v1/events/batch', json({ limit: MAX_BODY_BYTES, strict: true }), async (req, res) => {
     try { res.json(await service.ingestBatch(req.body, req.fogNode)) }

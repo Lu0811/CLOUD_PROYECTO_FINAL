@@ -44,6 +44,8 @@ try {
   const json = text => JSON.parse(text.trim().split('\n').at(-1))
   const cli = (node, ...args) => json(compose('exec', '-T', node, 'node', 'src/cli.js', ...args))
   const status = node => cli(node, 'status')
+  const monitoring = () => json(compose('exec', '-T', 'ingestion', 'node', '--input-type=module', '-e',
+    "import {isolatedPool} from './backend/test/fog/support/isolation.js';import {FogMonitoring} from './backend/src/fog/monitoring.js';const p=await isolatedPool();console.log(JSON.stringify(await new FogMonitoring({pool:p,registry:JSON.parse(process.env.FOG_INGESTION_NODE_AUTH_JSON),freshnessMs:1000}).read()));await p.end()"))
   const cloudCount = () => Number(compose('exec', '-T', 'ingestion', 'node', '--input-type=module', '-e',
     "import {isolatedPool} from './backend/test/fog/support/isolation.js';const p=await isolatedPool();const [r]=await p.query('SELECT COUNT(*) AS n FROM fog_ingested_events');console.log(r[0].n);await p.end()").trim())
   const waitFor = async (predicate, label) => {
@@ -64,6 +66,7 @@ try {
   assert.equal(cloudCount(), 300)
   assert.equal(nodes.reduce((n, node) => n + status(node).storage.events, 0), 300)
   console.log('PASS 300 local events -> 300 unique MySQL events; zero pending valid events')
+  await waitFor(() => monitoring().summary.online === 3, 'all heartbeats')
   const limaId = compose('ps', '-q', 'lima').trim()
   const network = project + '_lima-link'
   docker('network', 'disconnect', network, limaId)
@@ -77,9 +80,13 @@ try {
     assert.equal(status(node).storage.accepted, 100)
   }
   console.log('PASS actual Lima network disconnection: 100 new events processed/pending; other nodes remain operational')
+  await waitFor(() => monitoring().nodes.find(n => n.nodeId === 'fog-lima').stale, 'stale Lima telemetry')
+  console.log('PASS disconnected Lima telemetry becomes stale while local CLI reports actual pending events')
   docker('network', 'connect', network, limaId)
   await waitFor(() => status('lima').storage.pending === 0, 'Lima automatic recovery')
   assert.equal(cloudCount(), 400)
+  await waitFor(() => { const n = monitoring().nodes.find(n => n.nodeId === 'fog-lima'); return !n.stale && n.report.metrics.pending === 0 && n.report.metrics.events === 200 }, 'fresh recovered Lima heartbeat')
+  console.log('PASS fresh recovered Lima heartbeat reports 200 local, 200 accepted and zero pending')
   for (const node of nodes) assert.equal(cli(node, 'generate', '--count', '100').processing.duplicates, 100)
   compose('restart', 'lima')
   await waitFor(() => { try { return status('lima').storage.accepted === 200 } catch { return false } }, 'restart')

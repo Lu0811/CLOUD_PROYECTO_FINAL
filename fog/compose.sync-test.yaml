@@ -22,6 +22,7 @@ x-fog-env: &fog-env
   FOG_TIMEZONE: America/Lima
   FOG_SYNC_ENABLED: ${FOG_TEST_SYNC_ENABLED:-false}
   FOG_SYNC_URL: https://ingestion:3443/api/fog/v1/events/batch
+  FOG_HEARTBEAT_INTERVAL_MS: "1000"
   FOG_SYNC_INTERVAL_MS: "200"
   FOG_SYNC_TIMEOUT_MS: "500"
   FOG_SYNC_BATCH_SIZE: "50"
@@ -41,6 +42,7 @@ services:
     volumes:
       - ../database/migrations/010_fog_ingestion.sql:/docker-entrypoint-initdb.d/010_fog_ingestion.sql:ro
       - ${FOG_TEST_DIR:?test fixture required}/guard.sql:/docker-entrypoint-initdb.d/020_guard.sql:ro
+      - ../database/migrations/011_fog_monitoring.sql:/docker-entrypoint-initdb.d/011_fog_monitoring.sql:ro
     tmpfs:
       - /var/lib/mysql:rw,size=512m
     networks: [cloud-db]

@@ -7,6 +7,7 @@
 !backend/src/fog/**
 !backend/src/routes/
 !backend/src/routes/fogRoutes.js
+!backend/src/routes/fogMonitoringRoutes.js
 !backend/test/
 !backend/test/fog/
 !backend/test/fog/**

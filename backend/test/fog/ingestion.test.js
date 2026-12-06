@@ -1,3 +1,5 @@
+import { createFogMonitoringRouter } from '../../src/routes/fogMonitoringRoutes.js'
+import { FogMonitoring, classifyHeartbeat } from '../../src/fog/monitoring.js'
 import { test, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -45,7 +47,15 @@ before(async () => {
     }
     next()
   })
-  app.use('/api/fog', createFogRouter({ service: new FogIngestionService({ repository: new MysqlFogRepository({ pool }) }), authenticate: auth }))
+  app.use('/api/fog/v1/monitoring', createFogMonitoringRouter({
+    authorize: (req, res, next) => {
+      // Isolated staff adapter: no production JWT secrets, users or dotenv.
+      if (!req.headers.authorization) return res.sendStatus(401)
+      if (req.headers.authorization !== 'Bearer isolated-admin') return res.sendStatus(403)
+      next()
+    }, getMonitoring: () => new FogMonitoring({ pool, registry: [actor] })
+  }))
+  app.use('/api/fog', createFogRouter({ service: new FogIngestionService({ repository: new MysqlFogRepository({ pool }) }), authenticate: auth, monitoring: new FogMonitoring({ pool, registry: [actor] }) }))
   server = https.createServer({ key: readFileSync(process.env.FOG_TEST_TLS_KEY_FILE), cert: readFileSync(process.env.FOG_TEST_TLS_CERT_FILE) }, app)
   await new Promise(resolve => server.listen(0, '0.0.0.0', resolve))
   origin = 'https://localhost:' + server.address().port
@@ -148,4 +158,39 @@ test('lost HTTPS acknowledgment after real commit retries idempotently with loca
     assert.equal(store.getCounters().events, 1)
     assert.equal(store.getCounters().pending, 0)
   } finally { dropNext = false; store.close(); rmSync(dir, { recursive: true, force: true }) }
+})
+
+
+test('heartbeat authentication, scope, validation, persistence, replay and freshness', async () => {
+  const heartbeat = { contractVersion: 1, nodeId: actor.nodeId, branchId: actor.branchId, deviceIds: actor.deviceIds,
+    observedAt: new Date().toISOString(), agentVersion: '0.1.0', lastSuccessfulSync: null,
+    metrics: { events: 10, pending: 3, accepted: 7, blocked: 1, rejected: 1 } }
+  const post = async (body, credential = token) => {
+    const r = await fetch(origin + '/api/fog/v1/heartbeat', { method: 'POST', headers: { Authorization: 'Bearer ' + credential,
+      'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.status
+  }
+  assert.equal(await post(heartbeat, 'invalid'), 401)
+  assert.equal(await post({ ...heartbeat, branchId: 'unauthorized' }), 400)
+  assert.equal(await post({ ...heartbeat, metrics: { ...heartbeat.metrics, pending: -1 } }), 400)
+  assert.equal(await post(heartbeat), 200)
+  const monitoring = new FogMonitoring({ pool, registry: [actor] })
+  let result = await monitoring.read()
+  assert.equal(result.nodes[0].status, 'online')
+  assert.equal(result.summary.reported.pending, 3)
+  assert.equal(await post({ ...heartbeat, observedAt: '2020-01-01T00:00:00.000Z', metrics: { events: 0, pending: 0, accepted: 0, blocked: 0, rejected: 0 } }), 200)
+  result = await monitoring.read()
+  assert.equal(result.summary.reported.pending, 3)
+  assert.equal(classifyHeartbeat(null, Date.now(), 90000).status, 'unknown')
+  assert.equal(classifyHeartbeat({ receivedAt: heartbeat.observedAt }, Date.parse(heartbeat.observedAt) + 90001, 90000).status, 'unreachable')
+})
+
+test('monitoring transport enforces staff authorization and never exposes node credentials', async () => {
+  const endpoint = origin + '/api/fog/v1/monitoring/nodes'
+  assert.equal((await fetch(endpoint)).status, 401)
+  assert.equal((await fetch(endpoint, { headers: { Authorization: 'Bearer ' + token } })).status, 403)
+  const response = await fetch(endpoint, { headers: { Authorization: 'Bearer isolated-admin' } })
+  assert.equal(response.status, 200)
+  const data = await response.text()
+  assert.ok(!data.includes('tokenHashes'))
+  assert.ok(!data.includes(token))
 })

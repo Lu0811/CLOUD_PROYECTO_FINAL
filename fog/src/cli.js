@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { reportHeartbeat } from './sync/heartbeat.js'
 import { existsSync } from 'node:fs'
 import { setTimeout } from 'node:timers/promises'
 import { loadConfig } from './config.js'
@@ -31,7 +32,7 @@ async function main() {
     branchId: config.branchId, deviceId: config.deviceId, ...data }))
   if (['status', 'health'].includes(command) && !existsSync(config.dbPath)) throw new Error('Storage not initialized')
   const store = new SqliteStore({ path: config.dbPath, nodeId: config.nodeId, branchId: config.branchId })
-  let agent, syncTask
+  let agent, syncTask, heartbeatTask
   const abort = new AbortController()
   const stop = () => abort.abort()
   process.once('SIGTERM', stop)
@@ -53,6 +54,14 @@ async function main() {
       await worker.runOnce({ signal: abort.signal }); return
     }
     if (worker && ['serve', 'poll'].includes(command)) {
+      heartbeatTask = (async () => {
+        while (!abort.signal.aborted) {
+          const ok = await reportHeartbeat({ config, store, signal: abort.signal })
+          log({ event: 'heartbeat_completed', delivered: ok })
+          try { await setTimeout(config.sync.heartbeatIntervalMs, undefined, { signal: abort.signal }) }
+          catch { break }
+        }
+      })()
       syncTask = (async () => {
         while (!abort.signal.aborted) {
           try { await worker.runOnce({ signal: abort.signal }) }
@@ -83,6 +92,7 @@ async function main() {
   } finally {
     abort.abort()
     if (syncTask) await syncTask
+    if (heartbeatTask) await heartbeatTask
     process.removeListener('SIGTERM', stop)
     process.removeListener('SIGINT', stop)
     if (agent) await agent.close()

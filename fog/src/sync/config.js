@@ -13,6 +13,7 @@ export function loadSyncConfig(env) {
     return result
   }
   const config = { enabled: true, endpoint: endpoint.href,
+    heartbeatIntervalMs: number('FOG_HEARTBEAT_INTERVAL_MS', 30000, 1000, 3600000),
     batchSize: number('FOG_SYNC_BATCH_SIZE', 50, 1, 100), pollIntervalMs: number('FOG_SYNC_INTERVAL_MS', 1000, 100, 3600000),
     timeoutMs: number('FOG_SYNC_TIMEOUT_MS', 10000, 10, 300000), retry: {
       baseMs: number('FOG_SYNC_RETRY_BASE_MS', 1000, 1, 86400000),

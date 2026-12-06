@@ -38,7 +38,10 @@ export function createApp({ fogRouter = null } = {}) {
   }))
 
   // Machine authentication must run before the staff JWT router and its body parser.
-  if (fogRouter) app.use('/api/fog', fogRouter)
+  if (fogRouter) app.use('/api/fog', (req, res, next) => {
+    if (req.path.startsWith('/v1/monitoring/')) return next()
+    return fogRouter(req, res, next)
+  })
 
   // La importación masiva de asistencias es el cuerpo más grande que se envía.
   app.use(express.json({ limit: '2mb' }))
