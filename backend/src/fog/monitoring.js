@@ -39,7 +39,7 @@ export class FogMonitoring {
       const metricsAgeMs = report ? Math.max(0, now - Date.parse(report.observedAt)) : null
       return { nodeId: entry.nodeId, branchId: entry.branchId, deviceIds: entry.deviceIds, report, ...connectivity, metricsAgeMs, stale: connectivity.stale || metricsAgeMs > this.freshnessMs }
     })
-    const [counts] = await this.pool.query("SELECT COUNT(*) AS events, COALESCE(SUM(simulated),0) AS simulated, COALESCE(SUM(processing_status='pending'),0) AS processingPending FROM fog_ingested_events")
+    const [counts] = await this.pool.query("SELECT COUNT(*) AS events, COALESCE(SUM(simulated),0) AS simulated, COALESCE(SUM(processing_status='pending'),0) AS processingPending, COALESCE(SUM(processing_status='processed'),0) AS processed, COALESCE(SUM(processing_status='failed'),0) AS failed FROM fog_ingested_events")
     const [activity] = await this.pool.query('SELECT event_id AS eventId,node_id AS nodeId,ingested_at AS acceptedAt,simulated,processing_status AS processingStatus FROM fog_ingested_events ORDER BY ingested_at DESC LIMIT 20')
     const reported = Object.fromEntries(metricKeys.map(key => [key, nodes.reduce((sum, node) => sum + (node.report?.metrics[key] || 0), 0)]))
     return { nodes, summary: { freshnessMs: this.freshnessMs, registered: nodes.length, online: nodes.filter(n => n.status === 'online').length, staleOrUnavailable: nodes.filter(n => n.status !== 'online').length, staleMetricsNodes: nodes.filter(n => n.stale).length, reportedNodes: nodes.filter(n => n.report).length, reported, cloud: counts[0] }, activity }
