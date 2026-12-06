@@ -25,6 +25,7 @@ if [[ -n "$fog_freshness" ]] && { [[ ! "$fog_freshness" =~ ^[0-9]{4,7}$ ]] || ((
   echo 'Invalid Fog freshness setting; runtime configuration preserved.' >&2
   exit 1
 fi
+fog_monitoring=$(sed -n 's/^FOG_MONITORING_ENABLED=//p' /etc/hr-project/runtime.env 2>/dev/null || true)
 fog_ingestion=$(sed -n 's/^FOG_INGESTION_ENABLED=//p' /etc/hr-project/runtime.env 2>/dev/null || true)
 printf 'AWS_REGION=%s\nBACKEND_SECRET_ARN=%s\nRDS_HOST=%s\n' "$region" "$secret_arn" "$rds_host" > /etc/hr-project/runtime.env
 if [[ -n "$frontend_origin" ]]; then printf 'FRONTEND_URL=%s\n' "$frontend_origin" >> /etc/hr-project/runtime.env; fi
@@ -34,6 +35,7 @@ fi
 if [[ -n "$fog_freshness" ]]; then printf 'FOG_HEARTBEAT_FRESHNESS_MS=%s\n' "$fog_freshness" >> /etc/hr-project/runtime.env; fi
 if [[ -n "$fog_main_queue" ]]; then printf 'FOG_MAIN_QUEUE_URL=%s\n' "$fog_main_queue" >> /etc/hr-project/runtime.env; fi
 if [[ -n "$fog_dlq_queue" ]]; then printf 'FOG_DLQ_QUEUE_URL=%s\n' "$fog_dlq_queue" >> /etc/hr-project/runtime.env; fi
+if [[ "$fog_monitoring" == 'true' || "$fog_monitoring" == 'false' ]]; then printf 'FOG_MONITORING_ENABLED=%s\n' "$fog_monitoring" >> /etc/hr-project/runtime.env; fi
 chmod 0640 /etc/hr-project/runtime.env
 chown root:hr-project /etc/hr-project/runtime.env
 previous=$(readlink -f /opt/hr-project/current || true)

@@ -12,10 +12,10 @@ const { createApp } = await import('./app.js')
 const { testConnection } = await import('./config/db.js')
 
 let fogRouter = null
-if (process.env.FOG_INGESTION_ENABLED === 'true') {
+if (process.env.FOG_INGESTION_ENABLED === 'true' || process.env.FOG_MONITORING_ENABLED === 'true') {
   const { createFogRuntime } = await import('./fog/runtime.js')
   const { default: pool } = await import('./config/db.js')
-  try { fogRouter = createFogRuntime({ pool, nodeAuthJson: process.env.FOG_INGESTION_NODE_AUTH_JSON }) }
+  try { fogRouter = createFogRuntime({ pool, ingestionEnabled: process.env.FOG_INGESTION_ENABLED === 'true', nodeAuthJson: process.env.FOG_INGESTION_NODE_AUTH_JSON }) }
   catch { console.error('Invalid Fog ingestion configuration'); process.exit(1) }
 }
 const app = createApp({ fogRouter })

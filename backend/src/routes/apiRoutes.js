@@ -21,7 +21,7 @@ router.use(authMiddleware, requireStaff)
 
 // Monitoring uses existing staff authentication, including temporary-password gating.
 router.use('/fog/v1/monitoring', createFogMonitoringRouter({ authorize: requireAdmin, getMonitoring: () => {
-  if (process.env.FOG_INGESTION_ENABLED !== 'true') throw new Error('Monitoring disabled')
+  if (process.env.FOG_INGESTION_ENABLED !== 'true' && process.env.FOG_MONITORING_ENABLED !== 'true') throw new Error('Monitoring disabled')
   const freshnessMs = Number(process.env.FOG_HEARTBEAT_FRESHNESS_MS || 90000)
   if (!Number.isSafeInteger(freshnessMs) || freshnessMs < 1000 || freshnessMs > 3600000) throw new Error('Invalid freshness')
   return new FogMonitoring({ pool, registry: JSON.parse(process.env.FOG_INGESTION_NODE_AUTH_JSON), freshnessMs })

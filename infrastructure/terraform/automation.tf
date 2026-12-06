@@ -60,8 +60,8 @@ resource "aws_iam_role_policy" "fog_automation" {
     { Effect = "Allow", Action = ["secretsmanager:GetSecretValue"], Resource = aws_secretsmanager_secret.fog_database.arn },
     { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.fog_automation[each.key].arn}:*" },
     { Effect = "Allow", Action = ["ec2:DescribeNetworkInterfaces", "ec2:DescribeSubnets"], Resource = "*" },
-    { Effect = "Allow", Action = ["ec2:CreateNetworkInterface"], Resource = concat(["arn:aws:ec2:${var.aws_region}:${data.aws_caller_identity.current.account_id}:network-interface/*", aws_security_group.fog_consumer.arn], [for s in aws_subnet.fog_private : s.arn]) },
-    { Effect = "Allow", Action = ["ec2:DeleteNetworkInterface", "ec2:AssignPrivateIpAddresses", "ec2:UnassignPrivateIpAddresses"], Resource = "arn:aws:ec2:${var.aws_region}:${data.aws_caller_identity.current.account_id}:network-interface/*" }
+    { Effect = "Allow", Action = ["ec2:CreateNetworkInterface"], Resource = "*" },
+    { Effect = "Allow", Action = ["ec2:DeleteNetworkInterface", "ec2:AssignPrivateIpAddresses", "ec2:UnassignPrivateIpAddresses"], Resource = "*" }
   ]) })
 }
 resource "aws_lambda_function" "fog_automation" {
