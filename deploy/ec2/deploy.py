@@ -22,11 +22,11 @@ def outputs():
     return {key: value['value'] for key, value in result.items()}
 
 
-def run_remote(instance, commands):
+def run_remote(instance, commands, timeout=600):
     command_id = json.loads(aws('ssm', 'send-command', '--instance-ids', instance,
-        '--document-name', 'AWS-RunShellScript', '--parameters', json.dumps({'commands': commands}),
-        '--timeout-seconds', '600', '--output', 'json'))['Command']['CommandId']
-    for _ in range(180):
+        '--document-name', 'AWS-RunShellScript', '--parameters', json.dumps({'commands': commands, 'executionTimeout': [str(timeout)]}),
+        '--timeout-seconds', str(min(timeout, 2592000)), '--output', 'json'))['Command']['CommandId']
+    for _ in range(timeout // 3 + 10):
         time.sleep(3)
         try:
             result = json.loads(aws('ssm', 'get-command-invocation', '--command-id', command_id,
@@ -52,7 +52,7 @@ def main():
             files = [ROOT / 'backend/package.json', ROOT / 'backend/package-lock.json']
             files += sorted((ROOT / 'backend/src').rglob('*.js'))
             files += [ROOT / 'deploy/ec2' / name for name in
-                      ('start-backend.mjs', 'nginx.conf', 'hr-project-backend.service', 'install-release.sh')]
+                      ('start-backend.mjs', 'nginx-stage2.conf', 'hr-project-backend.service', 'install-release.sh')]
             for file in files:
                 if file.is_symlink():
                     raise SystemExit('Symlinks are forbidden in release inputs.')

@@ -1,0 +1,11 @@
+[Unit]
+Description=Renew short-lived HR Project IP certificate
+Wants=network-online.target
+After=network-online.target nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hr-project-certbot/bin/certbot renew --quiet --no-random-sleep-on-renew
+PrivateTmp=true
+ProtectHome=true
+UMask=0077

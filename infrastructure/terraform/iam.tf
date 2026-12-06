@@ -29,7 +29,7 @@ resource "aws_iam_role_policy" "backend" {
       {
         Effect   = "Allow"
         Action   = ["s3:GetObject"]
-        Resource = "${aws_s3_bucket.artifacts.arn}/backend/*"
+        Resource = ["${aws_s3_bucket.artifacts.arn}/backend/*", "${aws_s3_bucket.artifacts.arn}/frontend/*"]
       }
     ]
   })

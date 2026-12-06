@@ -1,0 +1,10 @@
+server {
+    listen 80 default_server;
+    server_name __PUBLIC_IP__;
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/hr-acme;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+    location / { return 308 https://__PUBLIC_IP__$request_uri; }
+}

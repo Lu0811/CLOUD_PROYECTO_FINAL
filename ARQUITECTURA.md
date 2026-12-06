@@ -1,23 +1,37 @@
 # Arquitectura del Sistema RRHH
 
-## Etapa 2: backend tradicional en EC2
+## Etapa 3: aplicación tradicional completa en AWS
 
-El frontend Next.js se ejecuta en el MacBook. Sus peticiones relativas `/api/*`
-pasan por el rewrite existente a `BACKEND_URL=http://127.0.0.1:8080`.
-Ese puerto local pertenece al túnel cifrado de AWS Systems Manager y termina en
-Nginx (`127.0.0.1:8080`) en EC2. Nginx preserva `/api/*` y reenvía a Express
-(`127.0.0.1:3001`). Express accede a RDS MySQL con `rrhh_app`, TLS y validación
-CA/hostname. No hay puertos de entrada abiertos en EC2.
+URL pública: **https://52.201.26.26**. Nginx termina TLS con un certificado IP de
+Let's Encrypt y dirige `/` a Next.js (`127.0.0.1:3000`) y `/api` / `/api/*`
+a Express (`127.0.0.1:3001`), conservando las rutas. No existen rutas API propias
+de Next.js en `app/`. Los headers reenviados se reemplazan con la IP real del
+cliente y el esquema de Nginx; Express confía únicamente en loopback.
 
-EC2 usa Amazon Linux 2023 ARM64, Node.js 24 LTS y systemd. El servicio lee un
-secreto dedicado de Secrets Manager en memoria al arrancar. Terraform administra
-el contenedor del secreto, nunca su valor. El rol de instancia permite SSM,
-lectura de ese secreto y lectura del prefijo de artefactos privados en S3.
+El navegador usa `/api` relativo y JWT en sessionStorage según la implementación
+original. No se incorporan secretos ni URLs internas en `NEXT_PUBLIC_*`. El
+servidor personalizado `server.mjs` se conserva para producción y desarrollo;
+no se usa `standalone`, incompatible con este servidor personalizado.
 
-La configuración `DEPLOY_MODE=cloud` evita la sincronización biométrica automática.
-El código ZKTeco y `fog/biometric-agent.js` se conserva. No se arranca el agente ni
-se intenta conectar con relojes reales. La decisión entre relojes físicos y
-simulados sigue pendiente.
+Next.js y Express tienen servicios systemd independientes y usuarios sin
+privilegios. El frontend se compila con Node.js 24 y `npm ci` directamente en
+ARM64 Linux; nunca se transfieren dependencias macOS. Su servicio no recibe
+secretos y tiene bloqueado el acceso a IMDS. Las entregas frontend son
+independientes de las del backend y conservan una ruta de rollback.
+
+Express accede a RDS con `rrhh_app`, TLS, CA oficial y validación de hostname.
+El secreto de aplicación se carga en memoria. Los artefactos usan el bucket S3
+privado existente. Terraform administra la misma EC2, RDS y State, una Elastic IP
+que sustituye la IPv4 dinámica y las reglas públicas 80/443. SSH y los puertos
+3000/3001/8080 permanecen cerrados en el Security Group.
+
+HTTP solo atiende ACME y redirección HTTPS. La renovación shortlived se comprueba
+cada seis horas con systemd y recarga Nginx mediante un deploy hook. El puerto
+loopback 8080 conserva el acceso de diagnóstico mediante SSM. Usuarios finales
+no dependen del MacBook ni de un túnel.
+
+`DEPLOY_MODE=cloud` mantiene desactivada la sincronización biométrica automática.
+ZKTeco y Fog se conservan sin activar dispositivos o simuladores.
 
 ## Desarrollo local
 
@@ -28,13 +42,10 @@ Sin `BACKEND_URL`, el frontend usa Express local en `127.0.0.1:3001`.
 
 ## Siguientes etapas
 
-EC2 está preparada para alojar Next.js en el puerto 3000, pero el frontend aún
-no se despliega. Nginx reserva `/` para esta futura configuración. Fog y mejoras
-serverless se evaluarán después. El adaptador Lambda y la plantilla SAM
-preliminares fueron retirados; no pertenecen al despliegue actual.
+Fog y mejoras serverless se evaluarán en la Etapa 4, aún no iniciada. La decisión
+entre relojes físicos y simulados sigue pendiente. La migración
+`009_locales_multitienda.sql` no fue modificada ni aplicada; sus capacidades
+multi-local no se activan en esta etapa.
 
-La migración `009_locales_multitienda.sql` permanece pendiente y no se aplica
-en esta etapa. Las capacidades multi-local dependientes de ella no se activan.
-
-Ver [procedimiento EC2](deploy/ec2/README.md) y
-[infraestructura existente](infrastructure/terraform/README.md).
+Ver [procedimiento EC2](deploy/ec2/README.md) e
+[infraestructura](infrastructure/terraform/README.md).

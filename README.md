@@ -5,7 +5,7 @@ Sistema web para gestionar asistencia, tareo, pagos, horas extra, descuentos y g
 ## Arquitectura actual
 
 - **Backend**: Express permanente en EC2 ARM64, Nginx y systemd; RDS MySQL con TLS.
-- **Frontend**: Next.js local, API remota a través de un túnel seguro Systems Manager.
+- **Frontend**: Next.js de producción en la misma EC2, publicado con Nginx y HTTPS.
 - **Fog / ZKTeco**: código conservado, sin activar dispositivos ni simuladores.
 - **Local**: se mantiene el desarrollo con Express y Next.js en la misma PC.
 
@@ -81,8 +81,14 @@ Abrir `http://localhost:3000`.
 
 Consultar [deploy/ec2/README.md](deploy/ec2/README.md) para despliegue, acceso por SSM, actualización y reinicio. La arquitectura actual está en [ARQUITECTURA.md](ARQUITECTURA.md).
 
-Con el túnel SSM abierto: `BACKEND_URL=http://127.0.0.1:8080 npm run dev`.
-Sin esa variable, el frontend continúa usando Express local.
+Aplicación cloud: **https://52.201.26.26**. No requiere procesos locales ni túneles.
+
+Actualizar solo frontend: `python3 deploy/ec2/deploy-frontend.py`.
+HTTPS y renovación: `python3 deploy/ec2/configure-https.py`.
+Ver [procedimiento actualizado](deploy/ec2/README.md#etapa-3--frontend-y-https).
+
+Para desarrollo local se conservan `npm run dev` y Express local. Para diagnóstico
+remoto también se conserva el túnel SSM: `BACKEND_URL=http://127.0.0.1:8080 npm run dev`.
 
 ## Licencia
 

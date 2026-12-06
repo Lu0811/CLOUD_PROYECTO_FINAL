@@ -72,3 +72,13 @@ output "artifacts_bucket" {
   description = "Private bucket for backend release artifacts."
   value       = aws_s3_bucket.artifacts.id
 }
+
+output "app_elastic_ip" {
+  description = "Stable public IPv4 assigned to the existing EC2 instance."
+  value       = aws_eip.app.public_ip
+}
+
+output "app_public_url" {
+  description = "Public URL; usable after deploying frontend and issuing its IP certificate."
+  value       = "https://${aws_eip.app.public_ip}"
+}

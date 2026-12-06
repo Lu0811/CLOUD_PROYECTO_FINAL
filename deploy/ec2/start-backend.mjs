@@ -18,7 +18,7 @@ try {
     DATABASE_URL: secret.DATABASE_URL, JWT_SECRET: secret.JWT_SECRET,
     NODE_ENV: 'production', DEPLOY_MODE: 'cloud', HOST: '127.0.0.1', PORT: '3001',
     DB_SSL_CA_PATH: '/opt/hr-project/certs/rds-bundle.pem', DB_POOL_SIZE: '5',
-    TRUST_PROXY: 'loopback', FRONTEND_URL: 'http://localhost:3000,http://127.0.0.1:3000',
+    TRUST_PROXY: 'loopback', FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:3000,http://127.0.0.1:3000',
     TZ: 'America/Lima'
   })
 } catch {

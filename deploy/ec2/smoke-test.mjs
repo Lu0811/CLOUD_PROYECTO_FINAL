@@ -9,9 +9,11 @@ import { setTimeout as delay } from 'node:timers/promises'
 const require = createRequire(new URL('../../backend/package.json', import.meta.url))
 const { parse } = require('dotenv')
 const config = parse(readFileSync(new URL('../../backend/.env', import.meta.url)))
-const base = 'http://127.0.0.1:3000/api'
+const origin = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:3000'
+const base = origin + '/api'
 const outputs = JSON.parse(execFileSync('terraform', ['-chdir=infrastructure/terraform', 'output', '-json'], { encoding: 'utf8' }))
 const instance = outputs.app_instance_id.value
+if (process.env.SMOKE_BASE_URL) assert.equal(origin, outputs.app_public_url.value, 'Remote test must use the Terraform HTTPS URL')
 let admin, rrhhId, attendanceId
 const workers = []
 async function call(method, path, body, token, expected = 200) {
@@ -28,7 +30,9 @@ async function restart() {
   const args = ['--region', 'us-east-1', 'ssm']
   const result = JSON.parse(execFileSync('aws', [...args, 'send-command', '--instance-ids', instance,
     '--document-name', 'AWS-RunShellScript', '--parameters',
-    JSON.stringify({ commands: ['systemctl restart hr-project-backend'] })], { encoding: 'utf8' }))
+    JSON.stringify({ commands: [process.env.SMOKE_BASE_URL
+      ? 'systemctl restart hr-project-frontend hr-project-backend'
+      : 'systemctl restart hr-project-backend'] })], { encoding: 'utf8' }))
   const id = result.Command.CommandId
   for (let i = 0; i < 30; i++) {
     await delay(2000)
@@ -43,6 +47,13 @@ async function restart() {
   throw new Error('API unavailable after restart')
 }
 try {
+  const home = await fetch(origin, { signal: AbortSignal.timeout(20000) })
+  assert.equal(home.status, 200)
+  const html = await home.text()
+  const assets = [...new Set([...html.matchAll(/(?:src|href)="([^"]*\/_next\/static[^"]+)"/g)].map(match => match[1].replaceAll('&amp;', '&')))]
+  assert.ok(assets.length > 0, 'No Next.js assets found')
+  for (const asset of assets) assert.equal((await fetch(new URL(asset, origin))).status, 200, 'Static asset failed')
+  assert.equal((await fetch(origin + '/icon.svg')).status, 200)
   await call('GET', '/health')
   await call('GET', '/employees', undefined, undefined, 401)
   const login = await call('POST', '/auth/login', {
@@ -52,7 +63,7 @@ try {
   assert.ok(admin)
   await call('GET', '/auth/me', undefined, admin)
   await call('GET', '/auth/me', undefined, admin.slice(0, -5) + 'xxxxx', 401)
-  console.log('PASS frontend proxy -> SSM -> Nginx -> Express; health, login and JWT validation')
+  console.log('PASS production page, static assets, health, login and JWT validation through configured origin')
   const username = 'ec2_smoke_' + randomBytes(5).toString('hex')
   const password = randomBytes(24).toString('base64url')
   const account = await call('POST', '/auth/users', {
@@ -88,7 +99,7 @@ try {
   await call('GET', '/employees/' + id, undefined, rrhh)
   const persisted = await call('GET', `/attendance?trabajador_id=${id}&mes=12&anio=2026`, undefined, rrhh)
   assert.ok(persisted.data.some(item => String(item.id) === String(attendanceId)))
-  console.log('PASS worker, attendance and JWT session persisted after Express restart')
+  console.log('PASS worker, attendance and JWT session persisted after service restart')
 } finally {
   if (admin) {
     if (attendanceId) await call('DELETE', '/attendance/' + attendanceId,
