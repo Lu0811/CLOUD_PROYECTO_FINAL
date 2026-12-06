@@ -1,3 +1,4 @@
+import { readQueueMetrics } from './queue-metrics.js'
 const metricKeys = ['events', 'pending', 'accepted', 'blocked', 'rejected']
 export function validateHeartbeat(body, actor) {
   if (body?.contractVersion !== 1 || body.nodeId !== actor.nodeId || body.branchId !== actor.branchId ||
@@ -39,9 +40,17 @@ export class FogMonitoring {
       const metricsAgeMs = report ? Math.max(0, now - Date.parse(report.observedAt)) : null
       return { nodeId: entry.nodeId, branchId: entry.branchId, deviceIds: entry.deviceIds, report, ...connectivity, metricsAgeMs, stale: connectivity.stale || metricsAgeMs > this.freshnessMs }
     })
-    const [counts] = await this.pool.query("SELECT COUNT(*) AS events, COALESCE(SUM(simulated),0) AS simulated, COALESCE(SUM(processing_status='pending'),0) AS processingPending, COALESCE(SUM(processing_status='processed'),0) AS processed, COALESCE(SUM(processing_status='failed'),0) AS failed FROM fog_ingested_events")
+    const [counts] = await this.pool.query("SELECT COUNT(*) AS events, COALESCE(SUM(simulated),0) AS simulated, COALESCE(SUM(processing_status='pending'),0) AS processingPending, COALESCE(SUM(processing_status='processed'),0) AS processed, COALESCE(SUM(processing_status='failed'),0) AS failed, COALESCE(SUM(processing_status='dead_letter'),0) AS deadLetter FROM fog_ingested_events")
     const [activity] = await this.pool.query('SELECT event_id AS eventId,node_id AS nodeId,ingested_at AS acceptedAt,simulated,processing_status AS processingStatus FROM fog_ingested_events ORDER BY ingested_at DESC LIMIT 20')
+    let automation = { available:false, dlqRecorded:null, latest:null, queueDepth:null, dlqDepth:null, queueAccepted:null, businessRejected:null }
+    try {
+      const [rejections] = await this.pool.query("SELECT COUNT(*) AS n FROM fog_processing_results WHERE outcome='failed'")
+      const [failures] = await this.pool.query('SELECT COUNT(*) AS n FROM fog_dlq_failures')
+      const [runs] = await this.pool.query("SELECT run_id AS runId,DATE_FORMAT(completed_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS completedAt,status,summary_json AS summary FROM fog_reconciliation_snapshot WHERE id=1")
+      automation = { ...automation,available:true,businessRejected:rejections[0].n,dlqRecorded:failures[0].n,latest:runs[0]||null }
+    } catch {}
+    automation = { ...automation, ...await readQueueMetrics() }
     const reported = Object.fromEntries(metricKeys.map(key => [key, nodes.reduce((sum, node) => sum + (node.report?.metrics[key] || 0), 0)]))
-    return { nodes, summary: { freshnessMs: this.freshnessMs, registered: nodes.length, online: nodes.filter(n => n.status === 'online').length, staleOrUnavailable: nodes.filter(n => n.status !== 'online').length, staleMetricsNodes: nodes.filter(n => n.stale).length, reportedNodes: nodes.filter(n => n.report).length, reported, cloud: counts[0] }, activity }
+    return { nodes, summary: { freshnessMs: this.freshnessMs, registered: nodes.length, online: nodes.filter(n => n.status === 'online').length, staleOrUnavailable: nodes.filter(n => n.status !== 'online').length, staleMetricsNodes: nodes.filter(n => n.stale).length, reportedNodes: nodes.filter(n => n.report).length, reported, cloud: Object.fromEntries(Object.entries(counts[0]).map(([key,value])=>[key,Number(value)])), automation }, activity }
   }
 }

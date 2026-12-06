@@ -119,3 +119,5 @@ References: [Lambda Node.js runtimes](https://docs.aws.amazon.com/lambda/latest/
 [SQS SendMessage](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_SendMessage.html).
 
 Stage 5.2 consumer, transaction semantics, local replay and provisioning: [consumer guide](consumer/README.md).
+
+Stage 5.3 schedule, DLQ archival, alerts and monitoring: [automation guide](AUTOMATION.md).

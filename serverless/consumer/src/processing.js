@@ -14,6 +14,8 @@ export function classify(event) {
     code: ['entry','exit'].includes(direction) ? 'CONSISTENT_SYNTHETIC_PUNCH' : 'DIRECTION_UNDETERMINED', occurredAtUtc: event.occurredAtUtc, catalogVersion: catalog.catalogVersion }
 }
 export async function processEvent(connection, eventId, record) {
+  const [state] = await connection.execute('SELECT processing_status FROM fog_ingested_events WHERE event_id=? FOR UPDATE',[eventId])
+  if (state[0]?.processing_status === 'dead_letter') return {status:'dead_letter'}
   const [existing] = await connection.execute('SELECT outcome,result_json FROM fog_processing_results WHERE event_id=? FOR UPDATE', [eventId])
   if (existing.length) return { status: existing[0].outcome }
   const result = classify(record.envelope)

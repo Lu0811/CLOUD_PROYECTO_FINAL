@@ -5,9 +5,10 @@ resource "aws_secretsmanager_secret" "fog_auth" {
   description             = "Fog hashed node registry only; provision value outside Terraform."
 }
 resource "aws_sqs_queue" "fog_dlq" {
-  name                      = "${local.name_prefix}-fog-dlq"
-  message_retention_seconds = 1209600
-  sqs_managed_sse_enabled   = true
+  visibility_timeout_seconds = 180
+  name                       = "${local.name_prefix}-fog-dlq"
+  message_retention_seconds  = 1209600
+  sqs_managed_sse_enabled    = true
 }
 resource "aws_sqs_queue" "fog_ingestion" {
   name                       = "${local.name_prefix}-fog-ingestion"

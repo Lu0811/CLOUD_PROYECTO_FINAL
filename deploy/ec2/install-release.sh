@@ -17,6 +17,8 @@ install -d -m 0700 -o hr-project -g hr-project /var/cache/hr-project-npm
 runuser -u hr-project -- /usr/bin/npm-24 ci --omit=dev --no-audit --no-fund --cache /var/cache/hr-project-npm
 chown -R root:root "$release"
 chmod -R go-w "$release"
+fog_main_queue=$(sed -n 's/^FOG_MAIN_QUEUE_URL=//p' /etc/hr-project/runtime.env 2>/dev/null || true)
+fog_dlq_queue=$(sed -n 's/^FOG_DLQ_QUEUE_URL=//p' /etc/hr-project/runtime.env 2>/dev/null || true)
 frontend_origin=$(sed -n 's/^FRONTEND_URL=//p' /etc/hr-project/runtime.env 2>/dev/null || true)
 fog_freshness=$(sed -n 's/^FOG_HEARTBEAT_FRESHNESS_MS=//p' /etc/hr-project/runtime.env 2>/dev/null || true)
 if [[ -n "$fog_freshness" ]] && { [[ ! "$fog_freshness" =~ ^[0-9]{4,7}$ ]] || (( 10#$fog_freshness < 1000 || 10#$fog_freshness > 3600000 )); }; then
@@ -30,6 +32,8 @@ if [[ "$fog_ingestion" == 'true' || "$fog_ingestion" == 'false' ]]; then
   printf 'FOG_INGESTION_ENABLED=%s\n' "$fog_ingestion" >> /etc/hr-project/runtime.env
 fi
 if [[ -n "$fog_freshness" ]]; then printf 'FOG_HEARTBEAT_FRESHNESS_MS=%s\n' "$fog_freshness" >> /etc/hr-project/runtime.env; fi
+if [[ -n "$fog_main_queue" ]]; then printf 'FOG_MAIN_QUEUE_URL=%s\n' "$fog_main_queue" >> /etc/hr-project/runtime.env; fi
+if [[ -n "$fog_dlq_queue" ]]; then printf 'FOG_DLQ_QUEUE_URL=%s\n' "$fog_dlq_queue" >> /etc/hr-project/runtime.env; fi
 chmod 0640 /etc/hr-project/runtime.env
 chown root:hr-project /etc/hr-project/runtime.env
 previous=$(readlink -f /opt/hr-project/current || true)
