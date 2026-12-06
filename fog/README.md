@@ -1,12 +1,219 @@
-# Fog local persistence — Stage 4.2
+# Fog Computing — Stages 4.2–4.5
 
-This package provides isolated SQLite event persistence and a transactional outbox.
-It requires no network, device, credentials, Express, MySQL, AWS SDK or backend
-configuration. It never loads environment files. No attendance or payroll rules,
-HTTP client, simulator, Compose deployment or cloud endpoint are implemented here.
+This independent package provides deterministic device simulation, preliminary local
+processing, SQLite persistence, a transactional outbox and three isolated Docker
+nodes. It needs no Internet, physical device, credentials, Express, MySQL, AWS SDK
+or backend configuration. It never loads environment files. No authoritative
+attendance/payroll rules, HTTP transport or cloud endpoint are implemented here.
+
+Stage 4.3 was verified before Stage 4.4, which was verified before Stage 4.5.
+The original Stage 4.2 store, event contract, migration and 13 tests remain unchanged.
 
 The original `biometric-agent.js` is preserved unchanged. It remains a separate,
 legacy MySQL-dependent entry point and is **not** used by this package or its tests.
+
+## Device adapters and simulation — Stage 4.3
+
+`DeviceAdapter` defines `read(options)` and `close()`. Adapters do not know about
+SQLite, processing or cloud transport. `SimulatedDevice` returns the existing
+version 1 event envelope. A future physical ZKTeco adapter can implement the same
+boundary; it is not implemented or invoked now. A physical record with no reliable
+entry/exit indication must report `unknown`, never infer alternating punches here.
+
+The simulator uses only `worker-demo-*` identifiers and synthetic metadata. There
+are no names, DNI, photos, fingerprints or biometric templates. Its configuration
+includes node/branch/device identity, worker IDs, source timezone and start time.
+Read options include `count` (0–1000 unique records), `startIndex`, `runId`,
+`repeatEvery` and `scenario`. Repetitions add extra records to the read result:
+`count=100, repeatEvery=10` yields 110 reads but only 100 unique source identities.
+
+Records alternate **source-declared** entry and exit for each worker. Each cycle
+advances one day, entry defaults to 08:00 and exit to 16:00. Alternate worker pairs
+receive a reproducible 15-minute entry delay. Timestamps and late offset are
+constructor configuration, not random values or the current clock.
+
+`sourceId` hashes `(runId, scenario, index)`; `eventId` also includes node, branch
+and device. Downloading the same records again yields the same IDs. Changing an
+existing stream's time/worker configuration without changing `runId` can produce
+explicit content conflicts; allocate a new run ID for a genuinely new scenario.
+Distinct nodes/devices may reuse source sequence values because storage scopes them.
+
+Scenarios: `valid`, `invalid-timestamp`, `unknown-worker`, `invalid-worker`,
+`wrong-node`, `wrong-branch`, `wrong-device`, `ambiguous`, `incomplete`.
+Invalid scenarios deliberately return bad source records for pipeline tests; their
+UTC metadata does not make an invalid original timestamp acceptable.
+
+## Preliminary processing — Stage 4.4
+
+`LocalProcessor` receives an injected store and reference catalog. It validates
+structure, strictly converts source wall time to UTC, rejects a supplied UTC value
+that disagrees, verifies node/branch/device/timezone, checks the catalog and delegates
+identity deduplication plus atomic persistence to the unchanged SQLite store.
+
+`config/workers.example.json` contains five fictitious workers and configurable
+synthetic daily reference schedules. The general catalog accepts unique opaque IDs;
+the simulator restricts generated workers to `worker-demo-*`. No cloud roster or
+real worker data is loaded.
+
+| Input | Local policy |
+|---|---|
+| Valid known worker, entry | Preliminary `entry` plus `on_time`/`late` against the configured daily reference. |
+| Valid known worker, exit | Preliminary `exit`; lateness is `not_applicable`. |
+| Missing/unknown direction | Persist as `unknown`, `undetermined`, with `MISSING_DIRECTION`/`DIRECTION_UNKNOWN`. |
+| Missing schedule | Preserve entry; attendance remains `undetermined` with `SCHEDULE_UNAVAILABLE`. |
+| Unknown/invalid worker | Reject with `UNKNOWN_WORKER`/`INVALID_WORKER`; no event or outbox insert. |
+| Invalid timestamp, scope, structure or conflicting identity | Reject with an explicit code; no valid outbox entry. |
+| Identical ID/source replay | Return `duplicate`; preserve the first event and local result. |
+| Storage/I/O failure | Abort visibly as an operational failure; never silently classify it as invalid input. |
+
+Rejections are represented by reason counters in structured batch logs and return
+values; raw rejected payloads are **not persisted**. Operators must retain logs if
+needed. This is an explicit rejection policy, not a durable quarantine implementation.
+
+Every stored classification has `preliminary: true`, processor/catalog versions,
+and `pairing: not_evaluated`. The pipeline does not pair shifts, determine whether
+an exit has an entry, close attendance, enforce paid periods, calculate salary or
+confirm payments. It does not copy backend attendance/payroll services. A source-
+declared exit alone is retained, without claiming a complete shift.
+
+Schedules here are synthetic **daily wall-time references**, not full calendars,
+effective-dated HR schedules, overnight shift allocation or authoritative lateness
+rules. Tolerance is catalog configuration; changing it is not a payroll policy change.
+Unknown direction or missing context produces an explicit undetermined result.
+
+Source time is preserved as `occurredAt`; `occurredAtUtc` uses canonical UTC
+milliseconds. The adapter/pipeline supports modern years 2000–2099 in `America/Lima`
+and `UTC`. Lima uses UTC−05:00 with an Intl round-trip check against runtime timezone
+data. Invalid calendar dates and implicit host timezone parsing are rejected. Other
+zones require an explicit future adapter extension, not a guessed offset.
+
+## Agent and CLI
+
+`FogAgent` orchestrates adapter -> processor -> store/outbox using dependency
+injection. Only `config.js` reads explicitly named `FOG_*` environment keys. There
+is no dotenv, backend environment load, endpoint, credential provider or network
+client in this execution.
+
+| Environment key | Meaning |
+|---|---|
+| `FOG_NODE_ID`, `FOG_BRANCH_ID`, `FOG_DEVICE_ID` | Required independent identities. |
+| `FOG_DB_PATH` | Required SQLite path. |
+| `FOG_DEVICE_TYPE` | Optional; only `simulated` is enabled. |
+| `FOG_TIMEZONE` | Default `America/Lima`. |
+| `FOG_CATALOG_PATH` | Optional own JSON catalog; defaults to the packaged synthetic example. |
+| `FOG_SIM_START_AT` | Default `2026-12-07 08:00:00`; fictitious reproducible source time. |
+| `FOG_BATCH_SIZE` | Default 100, maximum 1000. |
+| `FOG_RUN_ID` | Default `demo-v1`, stable simulation stream identity. |
+| `FOG_POLL_INTERVAL_MS` | Default 30000; minimum 100. |
+
+From the repository root, for local one-shot use:
+
+```bash
+export FOG_NODE_ID=fog-arequipa FOG_BRANCH_ID=arequipa FOG_DEVICE_ID=sim-arequipa
+export FOG_DB_PATH="$PWD/fog/data/arequipa.sqlite"
+node fog/src/cli.js once --count 100 --run-id demo-v1
+node fog/src/cli.js generate --count 100 --run-id demo-v1 --repeat-every 10
+node fog/src/cli.js generate --count 3 --scenario invalid-timestamp
+node fog/src/cli.js status
+```
+
+`once` and `generate` are equivalent. `status` prints durable storage counters and
+actual SQLite settings; `health` also fails if the database has not initialized.
+`serve` initializes and stays idle for explicit CLI generation. `poll --count 100`
+repeatedly reads the same fixed device history, modelling repeated device downloads;
+it does not fabricate an ever-growing stream. Use another run ID/range for new data.
+Both long-running modes handle SIGINT/SIGTERM, stop work and close the database.
+
+JSON logs report node identity and aggregate `batch_completed`, `ready`, `shutdown`
+or `agent_failed` records. Batch counters distinguish received, stored, duplicates,
+rejected, ambiguous, entry/exit and on-time/late. They are **per batch**, not a durable
+lifetime error ledger. Storage counters are durable totals; they survive restart.
+No raw event payloads, personal fields, credentials or environment dumps are logged.
+
+## Multi-node Docker deployment — Stage 4.5
+
+All services use one reusable image, pinned to the previously verified Node 24.23.0
+multi-platform base. The Docker context has an explicit allowlist: only package
+metadata, `src/` and the synthetic example catalog enter the image. The legacy agent,
+tests, databases, `.env` files and backend are excluded. There is no npm install.
+
+| Service | Node / branch | Device | Named volume |
+|---|---|---|---|
+| `arequipa` | `fog-arequipa` / `arequipa` | `sim-arequipa` | `arequipa-data` |
+| `lima` | `fog-lima` / `lima` | `sim-lima` | `lima-data` |
+| `cusco` | `fog-cusco` / `cusco` | `sim-cusco` | `cusco-data` |
+
+Compose scopes volumes by project. Each node uses `/data/events.sqlite` in its own
+volume. The packaged catalog is shared read-only; identity/configuration and mutable
+state are independent. These are logical branches on **one MacBook**, not physically
+distributed deployments or protection from failure of that machine.
+
+Containers use user `node`, a read-only root filesystem, dropped capabilities,
+`no-new-privileges`, resource limits, SIGTERM handling and a SQLite health check.
+There are no published ports or privileged services. `network_mode: none` provides
+real offline isolation, not an application flag. The agent does not need Internet.
+A later authorized HTTPS transport will require an appropriate network configuration;
+that is a deployment/transport change, not a SQLite or processor redesign.
+
+Run from the repository root; `--env-file /dev/null` avoids implicit project env files:
+
+```bash
+# Build once; all three services reference the same image.
+docker compose --env-file /dev/null -p hr-fog-dev -f fog/compose.yaml build arequipa
+docker compose --env-file /dev/null -p hr-fog-dev -f fog/compose.yaml up -d --no-build --wait
+
+# Generate 100 unique events on each node, then repeat to verify deduplication.
+for node in arequipa lima cusco; do
+  docker compose --env-file /dev/null -p hr-fog-dev -f fog/compose.yaml exec -T "$node" \
+    node src/cli.js generate --count 100 --run-id demo-v1
+done
+
+docker compose --env-file /dev/null -p hr-fog-dev -f fog/compose.yaml exec -T lima node src/cli.js status
+docker compose --env-file /dev/null -p hr-fog-dev -f fog/compose.yaml logs --tail 20
+docker compose --env-file /dev/null -p hr-fog-dev -f fog/compose.yaml restart
+docker compose --env-file /dev/null -p hr-fog-dev -f fog/compose.yaml up -d --no-build --force-recreate --wait
+docker compose --env-file /dev/null -p hr-fog-dev -f fog/compose.yaml stop arequipa
+docker compose --env-file /dev/null -p hr-fog-dev -f fog/compose.yaml start arequipa
+# Stop/remove containers while retaining all node volumes:
+docker compose --env-file /dev/null -p hr-fog-dev -f fog/compose.yaml down
+```
+
+Do not use `down --volumes` for development data you want to retain. No existing user
+volumes are deleted by the implementation. ARM64 is verified end-to-end. The base
+manifest also includes AMD64; this execution does not claim an AMD64 runtime test.
+There are no new native npm dependencies or architecture-specific application files.
+
+## Verification — Stages 4.3–4.5
+
+```bash
+npm --prefix fog run test:simulator
+npm --prefix fog run test:processing
+npm --prefix fog test
+npm --prefix fog run test:compose
+```
+
+The local suite has 28 tests: 5 simulator/timezone tests, 10 processor/agent tests,
+and the 13 unchanged storage tests. All passed on macOS Node 26.12.1 and in Linux
+ARM64 Node 24.23.0 with networking disabled. CLI tests include an empty AWS/MySQL
+configuration, deterministic replay, persisted status and graceful polling shutdown.
+
+`test:compose` explicitly builds and starts three nodes in a unique `hr-fog-test-*`
+project, image tag and new disposable volumes. It asserts initial emptiness, one
+image, independent volumes, user/rootfs/network configuration and:
+
+1. 100 events + 100 pending outbox entries per node: 300 total.
+2. Replays leave those counts unchanged.
+3. 54 invalid/wrong-scope events leave no additional outbox entries.
+4. Restart and force-recreation preserve all 300 events.
+5. Lima and Cusco each store a new event with Arequipa stopped (final test total 302).
+6. All three containers have network namespace `none`; actual external TCP probes
+   fail while the local pipeline works.
+
+The harness removes **only its own labelled disposable project volumes/containers**
+in a finally block. It never targets the default/development project, uses no `prune`
+command and leaves unrelated volumes untouched. Docker must be available. No cloud,
+backend integration test or physical device is contacted. The test image tag/build
+cache may remain locally for inspection.
 
 ## Runtime and dependencies
 
@@ -218,7 +425,8 @@ docker run --rm --network none --read-only \
   node --test test/sqlite-store.test.js
 ```
 
-Verified results: **13 tests pass locally and 13 pass in Linux ARM64**. They cover
+Stage 4.2 baseline: **13 storage tests pass locally and 13 pass in Linux ARM64**;
+these same tests are preserved in the current 28-test suite. They cover
 100 events and 100 outbox records, reinsertion, ID/source conflicts, canonical JSON,
 reopen persistence, 25 acknowledgments leaving 75 pending, retry persistence, actual
 transaction rollback, independent files, schema/settings/FK/permissions, invalid
@@ -232,9 +440,10 @@ file, backend environment, AWS credential or MySQL connection is used.
 
 ## Next stages and future architecture boundary
 
-This stage only implements contracts and storage. Processing, device adapters and
-transport remain separate future components. The next increment should exercise
-this store with a deterministic synthetic device adapter, without connecting AWS.
+Stages 4.3–4.5 now implement the deterministic simulator, preliminary local
+processor, CLI and isolated Compose deployment. Stage 4.6 is not started. No actual
+HTTP transport, cloud ingestion, dashboard or physical-device adapter is implemented.
+The original Stage 4.2 store and event contract have not been rewritten.
 
 A future HTTP adapter should receive configuration such as `sync.endpoint`,
 `sync.requestTimeoutMs`, `sync.batchSize` and a credential provider. It should expose

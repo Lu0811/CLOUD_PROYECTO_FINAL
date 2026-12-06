@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Offline Fog event persistence; no cloud or device integration",
+  "description": "Offline Fog simulation, preliminary processing and durable transactional outbox",
   "engines": {
     "node": "^24.23.0 || ^26.12.0"
   },
@@ -12,6 +12,11 @@
     "./contracts": "./src/contracts/event.js"
   },
   "scripts": {
-    "test": "node --test test/sqlite-store.test.js"
+    "test": "node --test test/*.test.js",
+    "test:storage": "node --test test/sqlite-store.test.js",
+    "test:simulator": "node --test test/simulated-device.test.js",
+    "test:processing": "node --test test/local-processor.test.js test/agent.test.js",
+    "start": "node src/cli.js serve",
+    "test:compose": "node test/verify-compose.mjs"
   }
 }
