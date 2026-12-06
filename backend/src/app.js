@@ -10,7 +10,7 @@ export function createApp() {
 
   app.disable('x-powered-by')
   // Necesario para obtener la IP real detrás de un proxy inverso (límite de intentos).
-  // En cloud (ALB/API Gateway) usar TRUST_PROXY=2 o el número de proxies de la cadena.
+  // En EC2, Nginx se conecta por loopback: usar TRUST_PROXY=loopback.
   if (process.env.TRUST_PROXY) {
     const val = process.env.TRUST_PROXY
     app.set('trust proxy', /^\d+$/.test(val) ? Number(val) : val)

@@ -20,8 +20,8 @@ const nextConfig = {
   allowedDevOrigins: localIPv4Addresses(),
   devIndicators: false,
   output: process.env.NEXT_OUTPUT || undefined,
-  // En modo local: rewrite /api al backend Express. En cloud (Amplify, CloudFront),
-  // API Gateway maneja /api directamente; NEXT_PUBLIC_API_URL apunta al API Gateway.
+  // El servidor Next.js reenvía /api a Express (local o túnel SSM).
+  // Un futuro despliegue conjunto puede delegar estas rutas a Nginx.
   async rewrites() {
     if (process.env.DEPLOY_MODE === 'cloud') return []
     return [{ source: '/api/:path*', destination: `${BACKEND_URL}/api/:path*` }]

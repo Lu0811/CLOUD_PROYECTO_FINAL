@@ -1,26 +1,13 @@
 # Sistema de Recursos Humanos
 
-Sistema web para gestionar asistencia, tareo, pagos, horas extra, descuentos y gratificaciones de trabajadores. Diseñado con arquitectura **fog + serverless** para operar múltiples locales con relojes biométricos, centralizando los datos en la nube.
+Sistema web para gestionar asistencia, tareo, pagos, horas extra, descuentos y gratificaciones de trabajadores.
 
-## Arquitectura
+## Arquitectura actual
 
-```
-                 AWS (Serverless)
-┌─────────────────────────────────────────┐
-│  CloudFront / API Gateway               │
-│    ├── Next.js (SSR) → Lambda / Amplify │
-│    └── /api/*  → Lambda (Express)       │
-│                   └── RDS MySQL         │
-└──────┬──────────────┬──────────────┬────┘
-       │              │              │
-   Local 1       Local 2       Local N
-  fog-agent      fog-agent      fog-agent
-  ZKTeco LAN     ZKTeco LAN     ZKTeco LAN
-```
-
-- **Cloud**: API serverless en AWS Lambda + base de datos RDS MySQL.
-- **Fog**: Cada local tiene una PC con un agente que sincroniza marcaciones del reloj biométrico hacia la BD central.
-- **Local**: También funciona en una sola PC sin AWS (modo desarrollo).
+- **Backend**: Express permanente en EC2 ARM64, Nginx y systemd; RDS MySQL con TLS.
+- **Frontend**: Next.js local, API remota a través de un túnel seguro Systems Manager.
+- **Fog / ZKTeco**: código conservado, sin activar dispositivos ni simuladores.
+- **Local**: se mantiene el desarrollo con Express y Next.js en la misma PC.
 
 ## Tech Stack
 
@@ -28,7 +15,7 @@ Sistema web para gestionar asistencia, tareo, pagos, horas extra, descuentos y g
 |------|-----------|
 | Frontend | Next.js 16, React 19, Tailwind CSS, shadcn/ui |
 | Backend | Express.js, MySQL (mysql2), JWT |
-| Serverless | AWS Lambda (serverless-http) |
+| Cloud | EC2, Systems Manager, RDS, Secrets Manager, S3 |
 | Biométrico | ZKTeco via TCP |
 
 ## Instalación (modo local)
@@ -65,7 +52,7 @@ mysql -u root -p sistema_rrhh < database/migrations/005_add_cargos_catalog.sql
 mysql -u root -p sistema_rrhh < database/migrations/006_add_pay_frequency.sql
 mysql -u root -p sistema_rrhh < database/migrations/007_add_horario_fijo.sql
 mysql -u root -p sistema_rrhh < database/migrations/008_add_rate_schedule.sql
-mysql -u root -p sistema_rrhh < database/migrations/009_locales_multitienda.sql
+# 009 permanece pendiente: no aplicar durante la Etapa 2.
 ```
 
 ### 3. Configurar variables de entorno
@@ -92,7 +79,10 @@ Abrir `http://localhost:3000`.
 
 ## Despliegue en AWS
 
-Consultar [ARQUITECTURA.md](ARQUITECTURA.md) para los pasos de migración a Lambda + RDS y la configuración de los fog agents por local.
+Consultar [deploy/ec2/README.md](deploy/ec2/README.md) para despliegue, acceso por SSM, actualización y reinicio. La arquitectura actual está en [ARQUITECTURA.md](ARQUITECTURA.md).
+
+Con el túnel SSM abierto: `BACKEND_URL=http://127.0.0.1:8080 npm run dev`.
+Sin esa variable, el frontend continúa usando Express local.
 
 ## Licencia
 
