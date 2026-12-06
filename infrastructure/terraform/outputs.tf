@@ -57,3 +57,18 @@ output "rds_master_secret_arn" {
   description = "ARN of the RDS-managed Secrets Manager secret; no secret value is read by Terraform."
   value       = aws_db_instance.main.master_user_secret[0].secret_arn
 }
+
+output "app_instance_id" {
+  description = "SSM target for shell access and port forwarding."
+  value       = aws_instance.app.id
+}
+
+output "backend_secret_arn" {
+  description = "Secret identifier only; value managed outside Terraform."
+  value       = aws_secretsmanager_secret.backend.arn
+}
+
+output "artifacts_bucket" {
+  description = "Private bucket for backend release artifacts."
+  value       = aws_s3_bucket.artifacts.id
+}
