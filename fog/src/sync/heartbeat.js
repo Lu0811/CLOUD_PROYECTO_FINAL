@@ -14,7 +14,7 @@ export async function reportHeartbeat({ config, store, signal, fetchImpl = fetch
     const response = await fetchImpl(url, { method: 'POST', redirect: 'error', signal: controller.signal,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await config.sync.credentialProvider() },
       body: JSON.stringify({ contractVersion: 1, nodeId: config.nodeId, branchId: config.branchId, deviceIds: [config.deviceId],
-        agentVersion: version, lastSuccessfulSync: store.getLastSuccessfulSync(), observedAt: new Date().toISOString(), metrics: { events: storage.events, pending: storage.pending,
+        agentVersion: version, lastSuccessfulSync: store.getLastSuccessfulSync(), observedAt: new Date().toISOString(), metrics: { ...store.getAcceptanceCounters?.(), events: storage.events, pending: storage.pending,
           accepted: storage.accepted, blocked: delivery.blocked, rejected: delivery.rejected } }) })
     await response.body?.cancel()
     return response.ok

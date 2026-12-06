@@ -74,8 +74,8 @@ Use an approved DBA connection with TLS identity verification after applying 012
 ```sql
 CREATE USER 'fog_consumer'@'%' IDENTIFIED BY '<secure-random-password>' REQUIRE SSL;
 GRANT SELECT, INSERT, UPDATE ON sistema_rrhh.fog_ingested_events TO 'fog_consumer'@'%';
-GRANT SELECT, INSERT ON sistema_rrhh.fog_event_identifiers TO 'fog_consumer'@'%';
-GRANT SELECT, INSERT ON sistema_rrhh.fog_processing_results TO 'fog_consumer'@'%';
+GRANT SELECT, INSERT, UPDATE ON sistema_rrhh.fog_event_identifiers TO 'fog_consumer'@'%';
+GRANT SELECT, INSERT, UPDATE ON sistema_rrhh.fog_processing_results TO 'fog_consumer'@'%';
 ```
 
 Execute through a protected DBA channel; placeholders are not executable credentials.

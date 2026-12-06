@@ -293,6 +293,11 @@ export class SqliteStore {
     return this.#db.prepare("SELECT event_id AS eventId, state, last_code AS code, retry_count AS retryCount FROM outbox_delivery WHERE state IN ('blocked','rejected') ORDER BY updated_at, event_id LIMIT ?").all(limit).map(row => ({ ...row }))
   }
 
+  getAcceptanceCounters() {
+    this.#assertOpen()
+    return { ...this.#db.prepare("SELECT COUNT(*) AS queueAccepted FROM outbox WHERE status='accepted' AND json_extract(acknowledgment_json,'$.acceptanceStage')='queue'").get() }
+  }
+
   getLastSuccessfulSync() {
     this.#assertOpen()
     return this.#db.prepare("SELECT MAX(acknowledged_at) AS at FROM outbox WHERE status = 'accepted'").get().at

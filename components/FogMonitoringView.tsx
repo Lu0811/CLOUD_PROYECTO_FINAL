@@ -44,9 +44,9 @@ export function FogMonitoringView() {
       <p>Fallos históricos archivados desde DLQ: {summary.automation?.dlqRecorded ?? 'No disponible'}</p>
       <p>Mensajes visibles aproximados en SQS / DLQ: {summary.automation?.queueDepth ?? 'No disponible'} / {summary.automation?.dlqDepth ?? 'No disponible'}</p>
       <p>Consulta de colas: {summary.automation?.queueMetricsAt ? date(summary.automation.queueMetricsAt) : 'No disponible / modo local'} (caché de hasta 60 s)</p>
-      <p>Mensajes aceptados por SQS: {summary.automation?.queueAccepted ?? 'No disponible; los ACK locales pueden corresponder a cola o inbox'}</p>
+      <p>Eventos locales con ACK durable de cola (últimos reportes): {summary.automation?.queueAccepted ?? 'No disponible en todos los nodos'}</p>
       <p>Última reconciliación: {summary.automation?.latest ? `${date(summary.automation.latest.completedAt)} · ${summary.automation.latest.status}` : 'No registrada o modo local'}</p>
-      <p>Los mensajes de SQS no representan eventos únicos. Los fallos archivados son históricos; la profundidad de la DLQ es actual y aproximada. Los errores técnicos se reintentan y pueden no tener fila central.</p>
+      <p>Los ACK de cola son eventos locales confirmados, no un contador de publicaciones SQS. Las sumas reportadas pueden estar desactualizadas. Los mensajes de SQS no representan eventos únicos. Los fallos archivados son históricos; la profundidad de la DLQ es actual y aproximada. Los errores técnicos se reintentan y pueden no tener fila central.</p>
     </div>
     <h3 className="font-semibold">Aceptaciones centrales recientes</h3>
     <p>Procesamiento autoritativo pendiente: {summary.cloud.processingPending}</p>

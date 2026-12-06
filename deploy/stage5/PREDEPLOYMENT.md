@@ -123,8 +123,8 @@ done
 
 ```sql
 GRANT SELECT, INSERT, UPDATE ON sistema_rrhh.fog_ingested_events TO 'fog_consumer'@'%';
-GRANT SELECT, INSERT ON sistema_rrhh.fog_event_identifiers TO 'fog_consumer'@'%';
-GRANT SELECT, INSERT ON sistema_rrhh.fog_processing_results TO 'fog_consumer'@'%';
+GRANT SELECT, INSERT, UPDATE ON sistema_rrhh.fog_event_identifiers TO 'fog_consumer'@'%';
+GRANT SELECT, INSERT, UPDATE ON sistema_rrhh.fog_processing_results TO 'fog_consumer'@'%';
 GRANT SELECT ON sistema_rrhh.fog_node_snapshots TO 'fog_consumer'@'%';
 GRANT SELECT, INSERT ON sistema_rrhh.fog_dlq_failures TO 'fog_consumer'@'%';
 GRANT SELECT, INSERT, UPDATE ON sistema_rrhh.fog_reconciliation_snapshot TO 'fog_consumer'@'%';

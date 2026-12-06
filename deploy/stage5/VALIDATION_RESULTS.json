@@ -1,0 +1,97 @@
+{
+  "verifiedAtUtc": "2026-12-06T23:26:34.564796+00:00",
+  "environment": {
+    "region": "us-east-1",
+    "accountSuffix": "9787",
+    "terraformManagedResources": 99,
+    "terraformConverged": true
+  },
+  "activation": {
+    "serverlessIngestion": true,
+    "consumerMapping": true,
+    "dlqArchiveMapping": true,
+    "scheduler": true,
+    "legacyExpressIngestion": false
+  },
+  "pipeline": {
+    "runId": "stage54c-20261206",
+    "localEvents": {
+      "arequipa": 100,
+      "lima": 200,
+      "cusco": 100
+    },
+    "queueStageLocalAcks": 400,
+    "uniqueCentralEvents": 400,
+    "processedResults": 400,
+    "localPending": 0,
+    "localReplaysDeduplicated": 300,
+    "cloudIdenticalRedeliveryVerified": true
+  },
+  "offline": {
+    "node": "lima",
+    "actualNetworkDisconnected": true,
+    "newEventsPersistedWhileOffline": 100,
+    "pendingDuringOutage": 100,
+    "staleHeartbeatVerified": true,
+    "automaticRecovery": true
+  },
+  "reconciliation": {
+    "firstScheduledRun": {
+      "selected": 0,
+      "processed": 0,
+      "staleNodes": 1
+    },
+    "separateSyntheticFixtures": 2,
+    "secondScheduledRunProcessed": 2,
+    "configuredBatchLimit": 50
+  },
+  "finalDatabase": {
+    "uniqueEvents": 402,
+    "processingResults": 402,
+    "processed": 402,
+    "pending": 0,
+    "businessRejections": 0,
+    "currentFailedEventStates": 0,
+    "currentDeadLetterEventStates": 0,
+    "historicalDlqArchives": 1
+  },
+  "controlledFailure": {
+    "type": "immutable_content_conflict_for_processed_event",
+    "mainQueueFailuresObserved": 5,
+    "redriveThreshold": 5,
+    "visibilitySeconds": 180,
+    "recoverableArchive": true,
+    "archiveHashVerified": true,
+    "processedOriginalPreserved": true,
+    "currentMainVisible": 0,
+    "currentMainInFlight": 0,
+    "currentDlqVisible": 0,
+    "currentDlqInFlight": 0
+  },
+  "notifications": {
+    "snsSubscriptionConfirmed": true,
+    "alarmPublicationVerified": true,
+    "snsTechnicalDeliveryVerified": true,
+    "ownerConfirmedAlarmEmailReceived": true
+  },
+  "dashboard": {
+    "httpsAndAdminLoginVerified": true,
+    "anonymousStatus": 401,
+    "authorizedStatus": 200,
+    "onlineNodes": 3,
+    "reportedQueueAcks": 400,
+    "approximateQueueMetricsAvailable": true,
+    "visualBrowserInspectionPerformed": false
+  },
+  "corrections": [
+    "UPDATE permissions on three Fog tables required by existing MySQL locking reads",
+    "optional persisted queueAccepted telemetry and accurate dashboard label"
+  ],
+  "constraints": {
+    "businessDataModified": false,
+    "newSnapshotCreated": false,
+    "newPaidResourcesBeyondOptionalEmailSubscription": false,
+    "gitWritesPerformed": false,
+    "stage6Implemented": false
+  }
+}

@@ -116,7 +116,7 @@ The UI states that limitation explicitly.
 
 ```sql
 GRANT SELECT ON sistema_rrhh.fog_node_snapshots TO 'fog_consumer'@'%';
-GRANT SELECT, INSERT ON sistema_rrhh.fog_dlq_failures TO 'fog_consumer'@'%';
+GRANT SELECT, INSERT, UPDATE ON sistema_rrhh.fog_dlq_failures TO 'fog_consumer'@'%';
 GRANT SELECT, INSERT, UPDATE ON sistema_rrhh.fog_reconciliation_snapshot TO 'fog_consumer'@'%';
 ```
 

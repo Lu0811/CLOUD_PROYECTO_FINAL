@@ -6,11 +6,12 @@ export function validateHeartbeat(body, actor) {
   if (!Number.isFinite(Date.parse(body.observedAt)) || new Date(body.observedAt).toISOString() !== body.observedAt || Date.parse(body.observedAt) > Date.now() + 60000) throw new Error('INVALID_TELEMETRY')
   for (const key of metricKeys) if (!Number.isSafeInteger(body.metrics?.[key]) || body.metrics[key] < 0) throw new Error('INVALID_TELEMETRY')
   const m = body.metrics
+  if (m.queueAccepted !== undefined && (!Number.isSafeInteger(m.queueAccepted) || m.queueAccepted < 0 || m.queueAccepted > m.accepted)) throw new Error('INVALID_TELEMETRY')
   if (m.pending + m.accepted !== m.events || m.blocked + m.rejected > m.pending) throw new Error('INVALID_TELEMETRY')
   if (body.agentVersion !== null && (typeof body.agentVersion !== 'string' || body.agentVersion.length > 64)) throw new Error('INVALID_TELEMETRY')
   if (body.lastSuccessfulSync !== null && (typeof body.lastSuccessfulSync !== 'string' || !Number.isFinite(Date.parse(body.lastSuccessfulSync)))) throw new Error('INVALID_TELEMETRY')
   return { lastSuccessfulSync: body.lastSuccessfulSync, contractVersion: 1, nodeId: actor.nodeId, branchId: actor.branchId, deviceIds: [...new Set(body.deviceIds)], observedAt: body.observedAt,
-    agentVersion: body.agentVersion, metrics: Object.fromEntries(metricKeys.map(key => [key, m[key]])) }
+    agentVersion: body.agentVersion, metrics: { ...Object.fromEntries(metricKeys.map(key => [key, m[key]])), ...(m.queueAccepted === undefined ? {} : { queueAccepted:m.queueAccepted }) } }
 }
 export function classifyHeartbeat(snapshot, now, freshnessMs) {
   if (!snapshot) return { status: 'unknown', stale: true, ageMs: null }
@@ -50,6 +51,8 @@ export class FogMonitoring {
       automation = { ...automation,available:true,businessRejected:rejections[0].n,dlqRecorded:failures[0].n,latest:runs[0]||null }
     } catch {}
     automation = { ...automation, ...await readQueueMetrics() }
+    const queueReports = nodes.map(node => node.report?.metrics.queueAccepted)
+    automation.queueAccepted = nodes.length > 0 && queueReports.every(Number.isSafeInteger) ? queueReports.reduce((sum,value)=>sum+value,0) : null
     const reported = Object.fromEntries(metricKeys.map(key => [key, nodes.reduce((sum, node) => sum + (node.report?.metrics[key] || 0), 0)]))
     return { nodes, summary: { freshnessMs: this.freshnessMs, registered: nodes.length, online: nodes.filter(n => n.status === 'online').length, staleOrUnavailable: nodes.filter(n => n.status !== 'online').length, staleMetricsNodes: nodes.filter(n => n.stale).length, reportedNodes: nodes.filter(n => n.report).length, reported, cloud: Object.fromEntries(Object.entries(counts[0]).map(([key,value])=>[key,Number(value)])), automation }, activity }
   }
