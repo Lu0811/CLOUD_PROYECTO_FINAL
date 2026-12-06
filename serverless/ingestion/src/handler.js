@@ -1,10 +1,11 @@
 import { createNodeAuthenticator } from '../../../backend/src/fog/node-auth.js'
 import { FogIngestionService } from '../../../backend/src/fog/ingestion-service.js'
 import { MAX_BODY_BYTES } from '../../../fog/src/contracts/ingestion.js'
-export function createHandler({ loadRegistry, publish, clock = () => new Date().toISOString(), logger = () => {} }) {
+export function createHandler({ loadRegistry, publish, clock = () => new Date().toISOString(), enabled = () => true, logger = () => {} }) {
   const reply = (statusCode, body) => ({ statusCode, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify(body) })
   return async (request, context = {}) => {
     if (request.version !== '2.0' || request.requestContext?.http?.method !== 'POST' || request.rawPath !== '/api/fog/v1/events/batch') return reply(404, { code: 'NOT_FOUND' })
+    if (!enabled()) return reply(503, { code: 'INGESTION_DISABLED', retryable: true })
     let authenticate
     try { authenticate = createNodeAuthenticator(await loadRegistry()) } catch { return reply(503, { code: 'AUTH_UNAVAILABLE', retryable: true }) }
     const headers = Object.fromEntries(Object.entries(request.headers || {}).map(([key,value]) => [key.toLowerCase(),value]))

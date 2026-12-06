@@ -5,6 +5,7 @@ const options = { region: process.env.AWS_REGION, maxAttempts: 2 }
 const sqs = new SQSClient(options), secrets = new SecretsManagerClient(options)
 let cache, expires = 0
 export const handler = createHandler({
+  enabled: () => process.env.FOG_INGESTION_ENABLED === 'true',
   loadRegistry: async () => {
     if (cache && Date.now() < expires) return cache
     const result = await secrets.send(new GetSecretValueCommand({ SecretId: process.env.FOG_AUTH_SECRET_ARN }), { abortSignal: AbortSignal.timeout(2000) })

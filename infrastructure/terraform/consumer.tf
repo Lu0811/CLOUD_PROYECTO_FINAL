@@ -113,7 +113,7 @@ resource "aws_lambda_function" "fog_consumer" {
   source_code_hash               = filebase64sha256("${path.module}/../../serverless/build/consumer.zip")
   memory_size                    = 128
   timeout                        = 30
-  reserved_concurrent_executions = 2
+  reserved_concurrent_executions = var.fog_use_reserved_concurrency ? 2 : -1
   vpc_config {
     subnet_ids         = [for subnet in aws_subnet.fog_private : subnet.id]
     security_group_ids = [aws_security_group.fog_consumer.id]
@@ -143,4 +143,10 @@ output "fog_consumer_name" {
 }
 output "fog_database_secret_arn" {
   value = aws_secretsmanager_secret.fog_database.arn
+}
+
+variable "fog_use_reserved_concurrency" {
+  type        = bool
+  default     = false
+  description = "Enable only with sufficient regional Lambda quota to retain AWS's unreserved pool. SQS mappings still cap concurrency at two."
 }

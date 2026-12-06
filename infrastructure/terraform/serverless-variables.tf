@@ -22,3 +22,9 @@ variable "fog_api_rate" {
     error_message = "Rate must be positive."
   }
 }
+
+variable "fog_ingestion_enabled" {
+  type        = bool
+  default     = false
+  description = "Keep queue ingestion disabled until database, secrets and consumer readiness are confirmed."
+}

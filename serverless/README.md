@@ -121,3 +121,5 @@ References: [Lambda Node.js runtimes](https://docs.aws.amazon.com/lambda/latest/
 Stage 5.2 consumer, transaction semantics, local replay and provisioning: [consumer guide](consumer/README.md).
 
 Stage 5.3 schedule, DLQ archival, alerts and monitoring: [automation guide](AUTOMATION.md).
+
+Stage 5.4.A reviewed plan, actual quota correction and deployment gates: [pre-deployment review](../deploy/stage5/PREDEPLOYMENT.md). Initial ingestion is now disabled by default via `fog_ingestion_enabled`; reserved concurrency is opt-in via `fog_use_reserved_concurrency` because the inspected account quota is 10.

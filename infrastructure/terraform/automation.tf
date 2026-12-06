@@ -75,7 +75,7 @@ resource "aws_lambda_function" "fog_automation" {
   source_code_hash               = filebase64sha256("${path.module}/../../serverless/build/consumer.zip")
   timeout                        = 30
   memory_size                    = 128
-  reserved_concurrent_executions = each.key == "reconciliation" ? 1 : 2
+  reserved_concurrent_executions = var.fog_use_reserved_concurrency ? (each.key == "reconciliation" ? 1 : 2) : -1
   vpc_config {
     subnet_ids         = [for s in aws_subnet.fog_private : s.id]
     security_group_ids = [aws_security_group.fog_consumer.id]

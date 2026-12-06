@@ -21,6 +21,8 @@ test('authenticated queue acceptance preserves envelope and reports partial fail
  assert.equal((await handler({...request,body:JSON.stringify({contractVersion:1,nodeId:'other',branchId:'test',events})})).statusCode,403)
 })
 test('missing SQS confirmation and exhausted invocation budget leave events retryable',async()=>{
+ const disabled=createHandler({enabled:()=>false,loadRegistry:async()=>{throw Error('Should not load')},publish:async()=>{throw Error('Should not publish')}})
+ assert.equal((await disabled(request)).statusCode,503)
  const handler=createHandler({loadRegistry:async()=>[actor],publish:async()=>({})})
  for(const context of [{},{getRemainingTimeInMillis:()=>2000}]){
   const data=JSON.parse((await handler(request,context)).body)
