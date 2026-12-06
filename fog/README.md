@@ -1,13 +1,18 @@
-# Fog Computing — Stages 4.2–4.5
+# Fog Computing — Stages 4.2–4.7
 
 This independent package provides deterministic device simulation, preliminary local
 processing, SQLite persistence, a transactional outbox and three isolated Docker
 nodes. It needs no Internet, physical device, credentials, Express, MySQL, AWS SDK
-or backend configuration. It never loads environment files. No authoritative
-attendance/payroll rules, HTTP transport or cloud endpoint are implemented here.
+or backend configuration for offline operation. It never loads environment files.
+Stages 4.6–4.7 add optional authenticated HTTPS synchronization and a separate cloud
+inbox, without authoritative attendance/payroll processing. See
+[Cloud ingestion and synchronization](docs/cloud-sync.md) for the contract,
+configuration, isolated tests, diagrams and unexecuted deployment plan.
 
 Stage 4.3 was verified before Stage 4.4, which was verified before Stage 4.5.
-The original Stage 4.2 store, event contract, migration and 13 tests remain unchanged.
+The version 1 event contract and initial migration are preserved. SQLite schema v2
+adds delivery control; the original 13 storage cases remain, with the expected
+schema version updated.
 
 The original `biometric-agent.js` is preserved unchanged. It remains a separate,
 legacy MySQL-dependent entry point and is **not** used by this package or its tests.
@@ -48,7 +53,7 @@ UTC metadata does not make an invalid original timestamp acceptable.
 `LocalProcessor` receives an injected store and reference catalog. It validates
 structure, strictly converts source wall time to UTC, rejects a supplied UTC value
 that disagrees, verifies node/branch/device/timezone, checks the catalog and delegates
-identity deduplication plus atomic persistence to the unchanged SQLite store.
+identity deduplication plus atomic persistence to the SQLite store.
 
 `config/workers.example.json` contains five fictitious workers and configurable
 synthetic daily reference schedules. The general catalog accepts unique opaque IDs;
@@ -91,8 +96,8 @@ zones require an explicit future adapter extension, not a guessed offset.
 
 `FogAgent` orchestrates adapter -> processor -> store/outbox using dependency
 injection. Only `config.js` reads explicitly named `FOG_*` environment keys. There
-is no dotenv, backend environment load, endpoint, credential provider or network
-client in this execution.
+is no dotenv or backend environment load. Optional synchronization uses its own
+explicit endpoint and credential provider; it is disabled by default.
 
 | Environment key | Meaning |
 |---|---|
@@ -152,8 +157,8 @@ Containers use user `node`, a read-only root filesystem, dropped capabilities,
 `no-new-privileges`, resource limits, SIGTERM handling and a SQLite health check.
 There are no published ports or privileged services. `network_mode: none` provides
 real offline isolation, not an application flag. The agent does not need Internet.
-A later authorized HTTPS transport will require an appropriate network configuration;
-that is a deployment/transport change, not a SQLite or processor redesign.
+The separate `compose.sync-test.yaml` provides isolated HTTPS connectivity for
+Stage 4.7 testing; the standard offline Compose file remains unchanged.
 
 Run from the repository root; `--env-file /dev/null` avoids implicit project env files:
 
@@ -192,9 +197,11 @@ npm --prefix fog test
 npm --prefix fog run test:compose
 ```
 
-The local suite has 28 tests: 5 simulator/timezone tests, 10 processor/agent tests,
-and the 13 unchanged storage tests. All passed on macOS Node 26.12.1 and in Linux
-ARM64 Node 24.23.0 with networking disabled. CLI tests include an empty AWS/MySQL
+The local suite has 36 tests: the original 28 simulator, processor, agent and
+storage cases plus 8 synchronization cases. The storage version expectation and
+agent synchronization status now reflect schema v2 and disabled synchronization.
+See the cloud-sync guide for current verification results. The original baseline
+passed on macOS Node 26.12.1 and Linux ARM64 Node 24.23.0 with networking disabled. CLI tests include an empty AWS/MySQL
 configuration, deterministic replay, persisted status and graceful polling shutdown.
 
 `test:compose` explicitly builds and starts three nodes in a unique `hr-fog-test-*`
@@ -275,8 +282,9 @@ whitespace or key order. There is no biometric-specific transformation.
 
 ## Local schema and durability
 
-Schema version is tracked through `PRAGMA user_version`; only version 1 is currently
-supported. Initialization runs `storage/migrations/001_initial.sql` transactionally.
+Schema version is tracked through `PRAGMA user_version`; the current version is 2.
+Initialization runs `storage/migrations/001_initial.sql` and then additive
+`002_delivery_control.sql` transactionally; existing v1 files upgrade on open.
 Unknown future schema versions fail closed rather than being downgraded.
 
 | Table | Responsibility |
@@ -284,6 +292,7 @@ Unknown future schema versions fail closed rather than being downgraded.
 | `store_identity` | Binds one database file to one node/branch; reopening with another identity fails. |
 | `events` | Immutable event envelope, original JSON payload, SHA-256 payload/content hashes, optional preliminary local result, local creation time. |
 | `outbox` | One FK-linked entry per event: status, attempts, retry time, sanitized last error, creation time, local acknowledgment time and durable receipt. |
+| `outbox_delivery` | Active/blocked/rejected state, persistent retry count, fenced lease owner/expiry and last operational code. |
 
 Constraints/indexes:
 
@@ -323,7 +332,7 @@ try {
     localResult: { processorVersion: 1, provisional: true, state: 'unclassified' }
   })
   const pending = store.getPending({ limit: 100 })
-  // A future transport consumes these records; no request is made here.
+  // The optional sync worker consumes these records; this read makes no request.
   console.log(store.getCounters())
 } finally {
   store.close()
@@ -391,15 +400,16 @@ store.acknowledge('event-demo-001', {
 })
 ```
 
-`acceptedAt` comes from the future receiver; `acknowledgedAt` is local receipt time.
+`acceptedAt` comes from the ingestion receiver; `acknowledgedAt` is local receipt time.
 **Accepted means durable cloud acceptance only, never final attendance/payroll
 processing.** It could later mean an ingestion transaction or a durable queue write,
-according to the versioned receiver contract. Tests use synthetic receipts; no cloud
-acceptance has occurred during Stage 4.2.
+according to the versioned receiver contract. Stage 4.2 tests use synthetic receipts;
+Stage 4.7 integration uses committed disposable MySQL records. No live AWS acceptance
+has been tested.
 
-The intended future model is at-least-once delivery with idempotent effects. Loss of
-an ACK leaves the event eligible for retransmission. This store does not implement
-exactly-once delivery, transport retries, request authentication or batch claiming.
+The delivery model is at-least-once with idempotent effects. Loss of an ACK leaves
+the event eligible for retransmission. Stage 4.7 adds retries, authenticated
+transport and fenced batch claims; it does not claim exactly-once delivery.
 
 ## Isolation and tests
 
@@ -426,7 +436,7 @@ docker run --rm --network none --read-only \
 ```
 
 Stage 4.2 baseline: **13 storage tests pass locally and 13 pass in Linux ARM64**;
-these same tests are preserved in the current 28-test suite. They cover
+these same cases are preserved in the current 36-test suite. They cover
 100 events and 100 outbox records, reinsertion, ID/source conflicts, canonical JSON,
 reopen persistence, 25 acknowledgments leaving 75 pending, retry persistence, actual
 transaction rollback, independent files, schema/settings/FK/permissions, invalid
@@ -435,27 +445,20 @@ restricted set of built-in imports. The container suite has networking disabled.
 An initial local run had one false positive in a static test guard matching a
 comment; that guard was removed and both complete suites then passed.
 
-No existing backend integration tests are invoked. No administrative credential
-file, backend environment, AWS credential or MySQL connection is used.
+The unit and offline suites invoke no backend integration tests or MySQL connection.
+The explicit `test:cloud` command runs only the new guarded ingestion suite against
+a disposable MySQL database. No administrative credential file, backend environment,
+AWS credential or production database is loaded by these tests.
 
 ## Next stages and future architecture boundary
 
-Stages 4.3–4.5 now implement the deterministic simulator, preliminary local
-processor, CLI and isolated Compose deployment. Stage 4.6 is not started. No actual
-HTTP transport, cloud ingestion, dashboard or physical-device adapter is implemented.
-The original Stage 4.2 store and event contract have not been rewritten.
+Stages 4.6 and 4.7 now provide the optional HTTPS adapter, durable central inbox,
+per-node authentication and fenced synchronization worker. See
+[the detailed guide](docs/cloud-sync.md) for acceptance evidence and limitations.
+The endpoint is configurable; no current EC2 address is hardcoded in Fog.
 
-A future HTTP adapter should receive configuration such as `sync.endpoint`,
-`sync.requestTimeoutMs`, `sync.batchSize` and a credential provider. It should expose
-an operation such as `sendBatch(events)` that returns durable receipts. It maps
-stored rows to the versioned event envelope; local timestamps/hashes/results remain
-separate metadata and must not be silently treated as authoritative business data.
-There is no default endpoint or current EC2 URL in the Fog package.
-
-The core should know neither Express nor AWS service clients. Moving ingestion to
-API Gateway/Lambda with SQS/SNS/EventBridge changes the transport configuration and
-cloud implementation, not SQLite or device processing. A receiver must return
-`acceptance: 'durable'` only after durable storage/queue acceptance, with final
-processing reported separately. Moving the web/backend deployment to ECR/ECS/Fargate
-behind an ALB similarly leaves the Fog core unchanged. No Stage 5/6 resource or
-HTTP adapter is implemented/provisioned here.
+The core imports neither Express nor AWS clients. API Gateway/Lambda can replace
+Express and acknowledge durable SQS acceptance through the same version 1 receipt;
+authoritative processing remains separate and must be idempotent. Moving the web
+application to ECR/ECS/Fargate behind an ALB does not change the Fog core.
+No Stage 5/6 resources, dashboard, physical-device adapter or Stage 4.8 were implemented.

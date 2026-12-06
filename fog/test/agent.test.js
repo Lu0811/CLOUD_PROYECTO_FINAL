@@ -32,7 +32,7 @@ test('CLI generates offline with its own config, replays, rejects invalids, and 
   const status = call(env, 'status')
   assert.equal(status.storage.events, 100)
   assert.equal(status.storage.outbox, 100)
-  assert.equal(status.cloudSync, 'not_implemented')
+  assert.equal(status.cloudSync, 'disabled')
   assert.equal(status.settings.foreignKeys, true)
 })
 

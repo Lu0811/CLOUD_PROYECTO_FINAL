@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { requiredText } from './contracts/event.js'
 import { normalizeTimestamp } from './contracts/timestamp.js'
+import { loadSyncConfig } from './sync/config.js'
 import { validateCatalog } from './processing/catalog.js'
 
 function integer(value, fallback, min, max, key) {
@@ -23,7 +24,7 @@ export function loadConfig(env = process.env) {
   const catalog = validateCatalog(JSON.parse(readFileSync(catalogPath, 'utf8')))
   const dbPath = resolve(requiredText(env.FOG_DB_PATH, 'FOG_DB_PATH'))
   const runId = requiredText(env.FOG_RUN_ID || 'demo-v1', 'FOG_RUN_ID')
-  return { nodeId, branchId, deviceId, timezone, dbPath, startAt, runId, catalog,
+  return { nodeId, branchId, deviceId, timezone, dbPath, startAt, runId, catalog, sync: loadSyncConfig(env),
     batchSize: integer(env.FOG_BATCH_SIZE, 100, 1, 1000, 'FOG_BATCH_SIZE'),
     pollIntervalMs: integer(env.FOG_POLL_INTERVAL_MS, 30000, 100, 3600000, 'FOG_POLL_INTERVAL_MS') }
 }

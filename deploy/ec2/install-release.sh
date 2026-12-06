@@ -18,8 +18,12 @@ runuser -u hr-project -- /usr/bin/npm-24 ci --omit=dev --no-audit --no-fund --ca
 chown -R root:root "$release"
 chmod -R go-w "$release"
 frontend_origin=$(sed -n 's/^FRONTEND_URL=//p' /etc/hr-project/runtime.env 2>/dev/null || true)
+fog_ingestion=$(sed -n 's/^FOG_INGESTION_ENABLED=//p' /etc/hr-project/runtime.env 2>/dev/null || true)
 printf 'AWS_REGION=%s\nBACKEND_SECRET_ARN=%s\nRDS_HOST=%s\n' "$region" "$secret_arn" "$rds_host" > /etc/hr-project/runtime.env
 if [[ -n "$frontend_origin" ]]; then printf 'FRONTEND_URL=%s\n' "$frontend_origin" >> /etc/hr-project/runtime.env; fi
+if [[ "$fog_ingestion" == 'true' || "$fog_ingestion" == 'false' ]]; then
+  printf 'FOG_INGESTION_ENABLED=%s\n' "$fog_ingestion" >> /etc/hr-project/runtime.env
+fi
 chmod 0640 /etc/hr-project/runtime.env
 chown root:hr-project /etc/hr-project/runtime.env
 previous=$(readlink -f /opt/hr-project/current || true)

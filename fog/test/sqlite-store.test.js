@@ -38,7 +38,7 @@ function inspect(path, action) {
 test('initializes versioned schema with verified WAL, FULL durability and foreign keys', t => {
   const { store, path } = fixture(t)
   assert.deepEqual(store.getSettings(), {
-    schemaVersion: 1, foreignKeys: true, journalMode: 'wal', synchronous: 2, busyTimeoutMs: 5000
+    schemaVersion: 2, foreignKeys: true, journalMode: 'wal', synchronous: 2, busyTimeoutMs: 5000
   })
   assert.deepEqual(store.getCounters(), { events: 0, outbox: 0, pending: 0, retrying: 0, accepted: 0, due: 0 })
   assert.equal(statSync(path).mode & 0o777, 0o600)

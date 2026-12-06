@@ -1,0 +1,136 @@
+name: hr-fog-sync-test
+x-fog: &fog
+  image: ${FOG_TEST_IMAGE:?test fixture required}
+  build:
+    context: .
+    dockerfile: Dockerfile
+  init: true
+  command: ["serve"]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  healthcheck:
+    test: ["CMD", "node", "src/cli.js", "health"]
+    interval: 3s
+    timeout: 5s
+    retries: 20
+  volumes:
+    - ${FOG_TEST_DIR}/ca.crt:/run/test/ca.crt:ro
+x-fog-env: &fog-env
+  FOG_DB_PATH: /data/events.sqlite
+  FOG_TIMEZONE: America/Lima
+  FOG_SYNC_ENABLED: ${FOG_TEST_SYNC_ENABLED:-false}
+  FOG_SYNC_URL: https://ingestion:3443/api/fog/v1/events/batch
+  FOG_SYNC_INTERVAL_MS: "200"
+  FOG_SYNC_TIMEOUT_MS: "500"
+  FOG_SYNC_BATCH_SIZE: "50"
+  FOG_SYNC_RETRY_BASE_MS: "200"
+  FOG_SYNC_RETRY_MAX_MS: "2000"
+  FOG_SYNC_MAX_ATTEMPTS: "1000"
+  NODE_EXTRA_CA_CERTS: /run/test/ca.crt
+services:
+  mysql:
+    image: mysql:8.4.13@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+    command: ["--skip-log-bin", "--innodb-flush-log-at-trx-commit=1"]
+    environment:
+      MYSQL_DATABASE: fog_ingestion_test
+      MYSQL_USER: fog_test
+      MYSQL_PASSWORD: ${FOG_TEST_MYSQL_PASSWORD:?test fixture required}
+      MYSQL_ROOT_PASSWORD: ${FOG_TEST_ROOT_PASSWORD:?test fixture required}
+    volumes:
+      - ../database/migrations/010_fog_ingestion.sql:/docker-entrypoint-initdb.d/010_fog_ingestion.sql:ro
+      - ${FOG_TEST_DIR:?test fixture required}/guard.sql:/docker-entrypoint-initdb.d/020_guard.sql:ro
+    tmpfs:
+      - /var/lib/mysql:rw,size=512m
+    networks: [cloud-db]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 20s
+  ingestion:
+    image: ${FOG_INGESTION_TEST_IMAGE:?test fixture required}
+    build:
+      context: ..
+      dockerfile: fog/test/cloud/ingestion.Dockerfile
+    environment:
+      NODE_ENV: test
+      FOG_TEST_ISOLATED: "1"
+      FOG_TEST_MYSQL_HOST: mysql
+      FOG_TEST_MYSQL_DATABASE: fog_ingestion_test
+      FOG_TEST_MYSQL_USER: fog_test
+      FOG_TEST_MYSQL_PASSWORD: ${FOG_TEST_MYSQL_PASSWORD}
+      FOG_TEST_MARKER: ${FOG_TEST_MARKER:?test fixture required}
+      FOG_TEST_TLS_KEY_FILE: /run/test/server.key
+      FOG_TEST_TLS_CERT_FILE: /run/test/server.crt
+      NODE_EXTRA_CA_CERTS: /run/test/ca.crt
+      FOG_INGESTION_NODE_AUTH_JSON: ${FOG_TEST_AUTH_JSON:?test fixture required}
+    volumes:
+      - ${FOG_TEST_DIR}/server.key:/run/test/server.key:ro
+      - ${FOG_TEST_DIR}/server.crt:/run/test/server.crt:ro
+      - ${FOG_TEST_DIR}/ca.crt:/run/test/ca.crt:ro
+    networks: [cloud-db, arequipa-link, lima-link, cusco-link]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('https://localhost:3443/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  arequipa:
+    <<: *fog
+    environment:
+      <<: *fog-env
+      FOG_NODE_ID: fog-arequipa
+      FOG_BRANCH_ID: arequipa
+      FOG_DEVICE_ID: sim-arequipa
+      FOG_SYNC_TOKEN: ${FOG_TEST_TOKEN_AREQUIPA:?test fixture required}
+    networks: [arequipa-link]
+    volumes:
+      - arequipa-data:/data
+      - ${FOG_TEST_DIR}/ca.crt:/run/test/ca.crt:ro
+  lima:
+    <<: *fog
+    environment:
+      <<: *fog-env
+      FOG_NODE_ID: fog-lima
+      FOG_BRANCH_ID: lima
+      FOG_DEVICE_ID: sim-lima
+      FOG_SYNC_TOKEN: ${FOG_TEST_TOKEN_LIMA:?test fixture required}
+    networks: [lima-link]
+    volumes:
+      - lima-data:/data
+      - ${FOG_TEST_DIR}/ca.crt:/run/test/ca.crt:ro
+  cusco:
+    <<: *fog
+    environment:
+      <<: *fog-env
+      FOG_NODE_ID: fog-cusco
+      FOG_BRANCH_ID: cusco
+      FOG_DEVICE_ID: sim-cusco
+      FOG_SYNC_TOKEN: ${FOG_TEST_TOKEN_CUSCO:?test fixture required}
+    networks: [cusco-link]
+    volumes:
+      - cusco-data:/data
+      - ${FOG_TEST_DIR}/ca.crt:/run/test/ca.crt:ro
+networks:
+  cloud-db:
+    internal: true
+  arequipa-link:
+    internal: true
+  lima-link:
+    internal: true
+  cusco-link:
+    internal: true
+
+volumes:
+  arequipa-data:
+  lima-data:
+  cusco-data:

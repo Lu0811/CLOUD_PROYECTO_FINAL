@@ -17,6 +17,7 @@
     "test:simulator": "node --test test/simulated-device.test.js",
     "test:processing": "node --test test/local-processor.test.js test/agent.test.js",
     "start": "node src/cli.js serve",
-    "test:compose": "node test/verify-compose.mjs"
+    "test:compose": "node test/verify-compose.mjs",
+    "test:cloud": "node test/cloud/run-integration.mjs"
   }
 }

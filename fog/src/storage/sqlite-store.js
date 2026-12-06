@@ -40,7 +40,7 @@ export class SqliteStore {
     try {
       this.#db.exec('PRAGMA foreign_keys = ON; PRAGMA trusted_schema = OFF; PRAGMA busy_timeout = 5000;')
       const version = this.#db.prepare('PRAGMA user_version').get().user_version
-      if (version !== 0 && version !== 1) fail('UNSUPPORTED_SCHEMA', 'Unsupported local storage schema version')
+      if (![0, 1, 2].includes(version)) fail('UNSUPPORTED_SCHEMA', 'Unsupported local storage schema version')
       const journal = this.#db.prepare('PRAGMA journal_mode = WAL').get().journal_mode
       this.#db.exec('PRAGMA synchronous = FULL;')
       if (journal !== 'wal' || this.#db.prepare('PRAGMA foreign_keys').get().foreign_keys !== 1) {
@@ -52,6 +52,10 @@ export class SqliteStore {
           this.#db.exec(readFileSync(new URL('./migrations/001_initial.sql', import.meta.url), 'utf8'))
           this.#db.exec('PRAGMA user_version = 1;')
           this.#db.prepare('INSERT INTO store_identity VALUES (1, ?, ?)').run(nodeId, branchId)
+        }
+        if (this.#db.prepare('PRAGMA user_version').get().user_version === 1) {
+          this.#db.exec(readFileSync(new URL('./migrations/002_delivery_control.sql', import.meta.url), 'utf8'))
+          this.#db.exec('PRAGMA user_version = 2;')
         }
         const identity = this.#db.prepare('SELECT node_id, branch_id FROM store_identity WHERE singleton = 1').get()
         if (identity?.node_id !== nodeId || identity?.branch_id !== branchId) {
@@ -159,12 +163,14 @@ export class SqliteStore {
     return this.#db.prepare(`SELECT e.*, o.status, o.attempt_count, o.next_retry_at,
       o.last_error, o.created_at AS outbox_created_at, o.acknowledged_at, o.acknowledgment_json
       FROM outbox o JOIN events e ON e.event_id = o.event_id
-      WHERE o.status IN ('pending', 'retry') AND o.next_retry_at <= ?
-      ORDER BY o.next_retry_at, o.created_at, o.event_id LIMIT ?`).all(now, limit)
+      JOIN outbox_delivery d ON d.event_id = o.event_id
+      WHERE o.status IN ('pending', 'retry') AND o.next_retry_at <= ? AND d.state = 'active'
+        AND (d.lease_until IS NULL OR d.lease_until <= ?)
+      ORDER BY o.next_retry_at, o.created_at, o.event_id LIMIT ?`).all(now, now, limit)
       .map(row => ({ event: this.#readEvent(row), outbox: this.#readOutbox({ ...row, created_at: row.outbox_created_at }) }))
   }
 
-  recordFailure(eventId, { error, nextRetryAt }) {
+  recordFailure(eventId, { error, nextRetryAt, owner }) {
     this.#assertOpen()
     requiredText(eventId, 'eventId')
     // Caller provides a sanitized category, never an HTTP response body or credentials.
@@ -175,14 +181,16 @@ export class SqliteStore {
       const current = this.getOutbox(eventId)
       if (!current) fail('EVENT_NOT_FOUND', 'Event not found')
       if (current.status === 'accepted') fail('EVENT_ALREADY_ACCEPTED', 'Accepted events cannot be retried')
+      this.#checkLease(eventId, owner)
       this.#db.prepare(`UPDATE outbox SET status = 'retry', attempt_count = attempt_count + 1,
         next_retry_at = ?, last_error = ? WHERE event_id = ?`).run(nextRetryAt, error, eventId)
+      this.#db.prepare("UPDATE outbox_delivery SET retry_count = retry_count + 1, lease_owner = NULL, lease_until = NULL, last_code = ?, updated_at = ? WHERE event_id = ?").run(error, this.#now(), eventId)
       return this.getOutbox(eventId)
     })
   }
 
   /** Record durable acceptance only; this does not assert final cloud processing. */
-  acknowledge(eventId, receipt) {
+  acknowledge(eventId, receipt, { owner } = {}) {
     this.#assertOpen()
     requiredText(eventId, 'eventId')
     if (receipt?.contractVersion !== 1 || receipt.eventId !== eventId || receipt.nodeId !== this.#nodeId || receipt.acceptance !== 'durable') {
@@ -196,9 +204,11 @@ export class SqliteStore {
       const current = this.getOutbox(eventId)
       if (!current) fail('EVENT_NOT_FOUND', 'Event not found')
       if (current.status === 'accepted') return current
+      this.#checkLease(eventId, owner)
       this.#db.prepare(`UPDATE outbox SET status = 'accepted', attempt_count = attempt_count + 1,
         next_retry_at = NULL, last_error = NULL, acknowledged_at = ?, acknowledgment_json = ? WHERE event_id = ?`)
         .run(now, json, eventId)
+      this.#db.prepare("UPDATE outbox_delivery SET state = 'active', retry_count = 0, lease_owner = NULL, lease_until = NULL, last_code = NULL, updated_at = ? WHERE event_id = ?").run(now, eventId)
       return this.getOutbox(eventId)
     })
   }
@@ -212,8 +222,85 @@ export class SqliteStore {
       COUNT(CASE WHEN status IN ('pending', 'retry') THEN 1 END) AS pending,
       COUNT(CASE WHEN status = 'retry' THEN 1 END) AS retrying,
       COUNT(CASE WHEN status = 'accepted' THEN 1 END) AS accepted,
-      COUNT(CASE WHEN status IN ('pending', 'retry') AND next_retry_at <= ? THEN 1 END) AS due
-      FROM outbox`).get(now) }
+      COUNT(CASE WHEN status IN ('pending', 'retry') AND next_retry_at <= ? AND event_id IN
+        (SELECT event_id FROM outbox_delivery WHERE state = 'active' AND (lease_until IS NULL OR lease_until <= ?)) THEN 1 END) AS due
+      FROM outbox`).get(now, now) }
+  }
+
+  getDelivery(eventId) {
+    this.#assertOpen()
+    const row = this.#db.prepare('SELECT * FROM outbox_delivery WHERE event_id = ?').get(eventId)
+    return row ? { state: row.state, retryCount: row.retry_count, leaseOwner: row.lease_owner,
+      leaseUntil: row.lease_until, lastCode: row.last_code } : null
+  }
+
+  #checkLease(eventId, owner) {
+    const delivery = this.getDelivery(eventId)
+    if ((owner && delivery?.leaseOwner !== owner) ||
+        (delivery?.leaseOwner && (delivery.leaseOwner !== owner || delivery.leaseUntil <= this.#now()))) {
+      fail('LEASE_LOST', 'Delivery lease is no longer owned by this worker')
+    }
+  }
+
+  claimPending({ owner, limit = 50, leaseMs = 15000 }) {
+    requiredText(owner, 'owner')
+    if (!Number.isSafeInteger(leaseMs) || leaseMs < 100 || leaseMs > 3600000) throw new RangeError('Invalid lease duration')
+    return this.#transaction(() => {
+      const now = this.#now()
+      const records = this.getPending({ now, limit })
+      const until = new Date(Date.parse(now) + leaseMs).toISOString()
+      const update = this.#db.prepare('UPDATE outbox_delivery SET lease_owner = ?, lease_until = ?, updated_at = ? WHERE event_id = ?')
+      for (const record of records) update.run(owner, until, now, record.event.eventId)
+      return records
+    })
+  }
+
+  releaseClaims(owner) {
+    this.#assertOpen()
+    this.#db.prepare('UPDATE outbox_delivery SET lease_owner = NULL, lease_until = NULL WHERE lease_owner = ?').run(owner)
+  }
+
+  holdEvent(eventId, { state, code, cause = code, owner }) {
+    if (!['blocked', 'rejected'].includes(state) || !/^[A-Z0-9_]{1,80}$/.test(code) || !/^[A-Z0-9_]{1,80}$/.test(cause)) throw new TypeError('Invalid delivery hold')
+    return this.#transaction(() => {
+      const current = this.getOutbox(eventId)
+      if (!current) fail('EVENT_NOT_FOUND', 'Event not found')
+      if (current.status === 'accepted') return current
+      this.#checkLease(eventId, owner)
+      const now = this.#now()
+      this.#db.prepare("UPDATE outbox SET status = 'retry', attempt_count = attempt_count + 1, last_error = ?, next_retry_at = ? WHERE event_id = ?").run(cause, now, eventId)
+      this.#db.prepare('UPDATE outbox_delivery SET state = ?, retry_count = retry_count + 1, lease_owner = NULL, lease_until = NULL, last_code = ?, updated_at = ? WHERE event_id = ?')
+        .run(state, code, now, eventId)
+      return this.getOutbox(eventId)
+    })
+  }
+
+  resumeEvent(eventId) {
+    return this.#transaction(() => {
+      const current = this.getOutbox(eventId)
+      if (!current) fail('EVENT_NOT_FOUND', 'Event not found')
+      this.#checkLease(eventId)
+      if (current.status === 'accepted') fail('EVENT_ALREADY_ACCEPTED', 'Accepted event needs no recovery')
+      const now = this.#now()
+      this.#db.prepare("UPDATE outbox_delivery SET state = 'active', retry_count = 0, last_code = NULL, updated_at = ? WHERE event_id = ?").run(now, eventId)
+      this.#db.prepare('UPDATE outbox SET next_retry_at = ? WHERE event_id = ?').run(now, eventId)
+    })
+  }
+
+  getHeld({ limit = 1000 } = {}) {
+    this.#assertOpen()
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) throw new RangeError('Invalid limit')
+    return this.#db.prepare("SELECT event_id AS eventId, state, last_code AS code, retry_count AS retryCount FROM outbox_delivery WHERE state IN ('blocked','rejected') ORDER BY updated_at, event_id LIMIT ?").all(limit).map(row => ({ ...row }))
+  }
+
+  getSyncCounters() {
+    this.#assertOpen()
+    return { ...this.#db.prepare(`SELECT
+      COUNT(CASE WHEN o.status <> 'accepted' AND d.state = 'active' THEN 1 END) AS active,
+      COUNT(CASE WHEN o.status <> 'accepted' AND d.state = 'blocked' THEN 1 END) AS blocked,
+      COUNT(CASE WHEN o.status <> 'accepted' AND d.state = 'rejected' THEN 1 END) AS rejected,
+      COUNT(CASE WHEN o.status <> 'accepted' AND d.lease_until > ? THEN 1 END) AS leased
+      FROM outbox o JOIN outbox_delivery d ON d.event_id = o.event_id`).get(this.#now()) }
   }
 
   getSettings() {
