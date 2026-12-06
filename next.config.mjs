@@ -21,7 +21,7 @@ const nextConfig = {
   devIndicators: false,
   output: process.env.NEXT_OUTPUT || undefined,
   // El servidor Next.js reenvía /api a Express (local o túnel SSM).
-  // Un futuro despliegue conjunto puede delegar estas rutas a Nginx.
+  // En EC2, Nginx dirige /api a Express y el servidor personalizado conserva su proxy.
   async rewrites() {
     if (process.env.DEPLOY_MODE === 'cloud') return []
     return [{ source: '/api/:path*', destination: `${BACKEND_URL}/api/:path*` }]

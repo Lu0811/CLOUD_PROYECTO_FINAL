@@ -438,3 +438,17 @@ rol/perfil SSM, secreto vacío y bucket privado para artefactos. No crea otra VP
 RDS ni State. Procedimiento actualizado: [deploy/ec2/README.md](../../deploy/ec2/README.md).
 La migración 009 sigue pendiente; no ejecutar importaciones ni migraciones sobre
 RDS como parte de este despliegue. El frontend continúa local hasta la Etapa 3.
+
+
+## Etapa 3 — frontend y HTTPS
+
+`frontend.tf` añade una Elastic IP y su asociación a la EC2 existente, más reglas
+80/443. No abre 22/3000/3001/8080 ni cambia RDS. IAM permite leer además
+`frontend/*` del bucket privado existente; su lifecycle abarca ambos tipos de
+artefactos. Outputs: `app_elastic_ip` y `app_public_url`.
+
+Apply verificado: 4 adiciones, 2 actualizaciones, cero eliminaciones/reemplazos.
+Total: 33 recursos administrados; plan posterior sin cambios. Incremento base
+estimado USD 0/mes al sustituir una IPv4 facturable por otra. Certificado IP y
+renovación se gestionan en EC2; ninguna clave privada entra al State.
+Ver [procedimiento](../../deploy/ec2/README.md#etapa-3--frontend-y-https).

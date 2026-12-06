@@ -1,0 +1,15 @@
+server {
+    listen 443 ssl default_server;
+    server_name __PUBLIC_IP__;
+    if ($host != __PUBLIC_IP__) { return 444; }
+    ssl_certificate /etc/letsencrypt/live/hr-project-ip/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/hr-project-ip/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:hr_ssl:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+    add_header Strict-Transport-Security "max-age=86400" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    include /etc/nginx/hr-project/routes.conf;
+}

@@ -45,7 +45,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "artifacts" {
   rule {
     id     = "expire-release-artifacts"
     status = "Enabled"
-    filter { prefix = "backend/" }
+    filter {}
     expiration { days = 30 }
     abort_incomplete_multipart_upload { days_after_initiation = 1 }
   }
