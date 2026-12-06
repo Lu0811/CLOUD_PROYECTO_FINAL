@@ -1,0 +1,17 @@
+{
+  "name": "hr-fog",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline Fog event persistence; no cloud or device integration",
+  "engines": {
+    "node": "^24.23.0 || ^26.12.0"
+  },
+  "exports": {
+    "./storage": "./src/storage/sqlite-store.js",
+    "./contracts": "./src/contracts/event.js"
+  },
+  "scripts": {
+    "test": "node --test test/sqlite-store.test.js"
+  }
+}
