@@ -181,7 +181,7 @@ The subnets are public because their route table targets an Internet Gateway. `m
 
 These public subnets and public RDS accessibility are temporary for local development with fictitious data only. Later, move RDS to private subnets in two Availability Zones, disable public accessibility, and use controlled application connectivity. Network CIDR capacity is preserved for that change and later Fog or Serverless integrations; no such workloads are created now.
 
-The new Security Group belongs to the existing VPC. Its only ingress rule allows TCP 3306 from `allowed_client_cidr`; rules use independent Terraform resources. No outbound rule is added; Security Groups are stateful, so responses to allowed client connections are permitted. TLS is enforced by MySQL, rather than by the Security Group. No NAT Gateway, Elastic IP resource, EC2 instance, Lambda, Fargate service, SNS, SQS, or Load Balancer is defined. No existing or default VPC resources are imported or modified.
+The new Security Group belongs to the existing VPC. Its only ingress rule allows TCP 3306 from `allowed_client_cidr`; rules use independent Terraform resources. No outbound rule is added; Security Groups are stateful, so responses to allowed client connections are permitted. TLS is enforced by MySQL, rather than by the Security Group. At Stage 1 no compute resources were defined. Stage 2 adds EC2 as described in deploy/ec2/README.md; no NAT Gateway or Load Balancer is used. No existing or default VPC resources are imported or modified.
 
 The DB instance is now running and incurs On-Demand instance, storage, service-managed public IPv4, and Secrets Manager charges. The table below is an estimate, not a statement of actual billed usage. Subnet auto-assignment remains disabled; it does not suppress the service-managed public IPv4 address of a publicly accessible RDS instance.
 
@@ -321,7 +321,7 @@ The final `terraform plan -detailed-exitcode` returned **0 / No changes**. Code 
 
 | Check | Verified result |
 | --- | --- |
-| Dependency installation | Previous successful frontend/backend `npm ci` results retained; no reinstallation during recovery. The earlier backend lock correction added only the missing optional `serverless-http@3.2.0` entry, without upgrading existing packages. |
+| Dependency installation | Previous successful frontend/backend `npm ci` results retained; no reinstallation during recovery. The historical Stage 1 lock correction was superseded in Stage 2: the unused optional serverless adapter is now removed without upgrading runtime packages. |
 | Runtime | Node.js `26.12.1`, npm `11.20.0`, macOS ARM64. No runtime replacement was needed. |
 | Frontend production build | Previous `npm run build` passed with Next.js `16.3.3`, including TypeScript/static generation. It was not repeated because frontend source did not change. |
 | Frontend runtime | Existing `npm run dev` script served HTML with HTTP 200 on localhost:3000. This was an HTTP/API validation, not a manual browser walkthrough. |
@@ -430,3 +430,11 @@ RDS deployment and the core application validation are complete. Migration 009 a
 - [Deleting RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_DeleteInstance.html)
 - [RDS Free and Paid account plans](https://aws.amazon.com/rds/free/)
 - [mysql2 TLS configuration](https://sidorares.github.io/node-mysql2/docs/documentation/ssl)
+
+## Etapa 2 — EC2 backend
+
+La ampliación agrega EC2 ARM64, SG sin ingress, regla SG-a-SG hacia RDS,
+rol/perfil SSM, secreto vacío y bucket privado para artefactos. No crea otra VPC,
+RDS ni State. Procedimiento actualizado: [deploy/ec2/README.md](../../deploy/ec2/README.md).
+La migración 009 sigue pendiente; no ejecutar importaciones ni migraciones sobre
+RDS como parte de este despliegue. El frontend continúa local hasta la Etapa 3.
