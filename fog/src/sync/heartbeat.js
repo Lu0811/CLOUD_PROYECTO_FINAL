@@ -8,8 +8,8 @@ export async function reportHeartbeat({ config, store, signal, fetchImpl = fetch
   try {
     if (signal?.aborted) controller.abort()
     const storage = store.getCounters(), delivery = store.getSyncCounters()
-    const url = new URL(config.sync.endpoint)
-    url.pathname = url.pathname.replace(/\/events\/batch\/?$/, '/heartbeat')
+    const url = new URL(config.sync.telemetryEndpoint || config.sync.endpoint)
+    if (!config.sync.telemetryEndpoint) url.pathname = url.pathname.replace(/\/events\/batch\/?$/, '/heartbeat')
     if (!url.pathname.endsWith('/heartbeat')) throw new Error('Invalid ingestion path')
     const response = await fetchImpl(url, { method: 'POST', redirect: 'error', signal: controller.signal,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await config.sync.credentialProvider() },

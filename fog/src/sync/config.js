@@ -12,7 +12,9 @@ export function loadSyncConfig(env) {
     if (!Number.isSafeInteger(result) || result < min || result > max) throw new TypeError('Invalid sync setting: ' + key)
     return result
   }
-  const config = { enabled: true, endpoint: endpoint.href,
+  const telemetry = env.FOG_TELEMETRY_URL ? new URL(env.FOG_TELEMETRY_URL) : null
+  if (telemetry && (telemetry.protocol !== 'https:' || telemetry.username || telemetry.password || telemetry.search || telemetry.hash)) throw new TypeError('HTTPS telemetry endpoint required')
+  const config = { enabled: true, telemetryEndpoint: telemetry?.href, endpoint: endpoint.href,
     heartbeatIntervalMs: number('FOG_HEARTBEAT_INTERVAL_MS', 30000, 1000, 3600000),
     batchSize: number('FOG_SYNC_BATCH_SIZE', 50, 1, 100), pollIntervalMs: number('FOG_SYNC_INTERVAL_MS', 1000, 100, 3600000),
     timeoutMs: number('FOG_SYNC_TIMEOUT_MS', 10000, 10, 300000), retry: {

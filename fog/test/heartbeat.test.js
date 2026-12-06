@@ -14,4 +14,11 @@ test('heartbeat failures are contained and persisted counters are reported witho
     assert.ok(!options.body.includes('test-secret'))
     return new Response('{}')
   } }), true)
+  config.sync.telemetryEndpoint = 'https://telemetry.invalid/api/fog/v1/heartbeat'
+  assert.equal(await reportHeartbeat({ config, store, fetchImpl: async url => {
+    assert.equal(url.host, 'telemetry.invalid')
+    assert.equal(url.pathname, '/api/fog/v1/heartbeat')
+    return new Response('{}')
+  } }), true)
+
 })

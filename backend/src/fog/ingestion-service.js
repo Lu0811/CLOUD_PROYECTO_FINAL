@@ -31,8 +31,8 @@ export class FogIngestionService {
           results.push({ index, eventId, status: 'rejected', code: 'EVENT_CONFLICT', retryable: false })
         } else {
           results.push({ index, eventId, status: result.duplicate ? 'duplicate' : 'accepted', retryable: false,
-            processingStatus: 'pending', receipt: { contractVersion: 1, eventId, nodeId: actor.nodeId,
-              canonicalEventId: result.eventId, acceptance: 'durable', receiptId: result.receiptId, acceptedAt: result.acceptedAt } })
+            processingStatus: result.acceptanceStage === 'queue' ? 'not_started' : 'pending', receipt: { contractVersion: 1, eventId, nodeId: actor.nodeId,
+              canonicalEventId: result.eventId, acceptanceStage: result.acceptanceStage || 'inbox', acceptance: 'durable', receiptId: result.receiptId, acceptedAt: result.acceptedAt } })
         }
       } catch {
         results.push({ index, eventId, status: 'retry', code: 'INGESTION_UNAVAILABLE', retryable: true })
