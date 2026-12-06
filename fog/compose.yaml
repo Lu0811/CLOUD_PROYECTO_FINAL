@@ -1,0 +1,70 @@
+name: hr-fog
+
+x-node: &node
+  image: ${FOG_IMAGE:-hr-fog:stage4}
+  build:
+    context: .
+    dockerfile: Dockerfile
+  init: true
+  command: ["serve"]
+  restart: unless-stopped
+  read_only: true
+  network_mode: none
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,size=16m
+  mem_limit: 256m
+  cpus: 1
+  pids_limit: 128
+  stop_grace_period: 10s
+  healthcheck:
+    test: ["CMD", "node", "src/cli.js", "health"]
+    interval: 10s
+    timeout: 8s
+    start_period: 3s
+    retries: 3
+
+x-environment: &environment
+  FOG_DEVICE_TYPE: simulated
+  FOG_DB_PATH: /data/events.sqlite
+  FOG_TIMEZONE: America/Lima
+  FOG_CATALOG_PATH: /app/config/workers.example.json
+  FOG_SIM_START_AT: "2026-12-07 08:00:00"
+  FOG_BATCH_SIZE: "100"
+  FOG_POLL_INTERVAL_MS: "30000"
+  FOG_RUN_ID: demo-v1
+
+services:
+  arequipa:
+    <<: *node
+    environment:
+      <<: *environment
+      FOG_NODE_ID: fog-arequipa
+      FOG_BRANCH_ID: arequipa
+      FOG_DEVICE_ID: sim-arequipa
+    volumes:
+      - arequipa-data:/data
+  lima:
+    <<: *node
+    environment:
+      <<: *environment
+      FOG_NODE_ID: fog-lima
+      FOG_BRANCH_ID: lima
+      FOG_DEVICE_ID: sim-lima
+    volumes:
+      - lima-data:/data
+  cusco:
+    <<: *node
+    environment:
+      <<: *environment
+      FOG_NODE_ID: fog-cusco
+      FOG_BRANCH_ID: cusco
+      FOG_DEVICE_ID: sim-cusco
+    volumes:
+      - cusco-data:/data
+
+volumes:
+  arequipa-data:
+  lima-data:
+  cusco-data:

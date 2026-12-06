@@ -1,0 +1,17 @@
+**
+!backend/
+!backend/package.json
+!backend/package-lock.json
+!backend/src/
+!backend/src/fog/
+!backend/src/fog/**
+!backend/src/routes/
+!backend/src/routes/fogRoutes.js
+!backend/src/routes/fogMonitoringRoutes.js
+!backend/test/
+!backend/test/fog/
+!backend/test/fog/**
+!fog/
+!fog/package.json
+!fog/src/
+!fog/src/**

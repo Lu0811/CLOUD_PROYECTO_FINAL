@@ -1,0 +1,9 @@
+[
+  {
+    "keyId": "arequipa",
+    "nodeId": "fog-arequipa",
+    "branchId": "arequipa",
+    "deviceIds": ["sim-arequipa"],
+    "tokenHashes": ["<SHA256_OF_FULL_KEY_ID_DOT_SECRET>"]
+  }
+]

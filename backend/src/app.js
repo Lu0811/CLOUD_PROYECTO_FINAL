@@ -4,7 +4,7 @@ import { getConfig } from './config/env.js'
 import apiRoutes from './routes/apiRoutes.js'
 import { errorHandler } from './middleware/errorHandler.js'
 
-export function createApp() {
+export function createApp({ fogRouter = null } = {}) {
   const config = getConfig()
   const app = express()
 
@@ -36,6 +36,12 @@ export function createApp() {
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
   }))
+
+  // Machine authentication must run before the staff JWT router and its body parser.
+  if (fogRouter) app.use('/api/fog', (req, res, next) => {
+    if (req.path.startsWith('/v1/monitoring/')) return next()
+    return fogRouter(req, res, next)
+  })
 
   // La importación masiva de asistencias es el cuerpo más grande que se envía.
   app.use(express.json({ limit: '2mb' }))

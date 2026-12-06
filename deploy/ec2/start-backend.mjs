@@ -14,6 +14,10 @@ try {
       typeof secret.JWT_SECRET !== 'string' || secret.JWT_SECRET.length < 32) {
     throw new Error('Invalid runtime secret')
   }
+  if (process.env.FOG_INGESTION_ENABLED === 'true') {
+    if (!Array.isArray(secret.FOG_NODE_AUTH)) throw new Error('Missing Fog node registry')
+    process.env.FOG_INGESTION_NODE_AUTH_JSON = JSON.stringify(secret.FOG_NODE_AUTH)
+  }
   Object.assign(process.env, {
     DATABASE_URL: secret.DATABASE_URL, JWT_SECRET: secret.JWT_SECRET,
     NODE_ENV: 'production', DEPLOY_MODE: 'cloud', HOST: '127.0.0.1', PORT: '3001',

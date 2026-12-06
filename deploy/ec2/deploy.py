@@ -51,6 +51,9 @@ def main():
             # Explicit allowlist: excludes .env, tests, migrations, node_modules, state and plans.
             files = [ROOT / 'backend/package.json', ROOT / 'backend/package-lock.json']
             files += sorted((ROOT / 'backend/src').rglob('*.js'))
+            # Pure, shared Fog contract dependencies only; never include local node data/config.
+            files += [ROOT / 'fog/package.json', ROOT / 'fog/src/contracts/event.js',
+                      ROOT / 'fog/src/contracts/ingestion.js']
             files += [ROOT / 'deploy/ec2' / name for name in
                       ('start-backend.mjs', 'nginx-stage2.conf', 'hr-project-backend.service', 'install-release.sh')]
             for file in files:

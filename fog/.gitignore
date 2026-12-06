@@ -1,0 +1,9 @@
+# Local Fog storage only; never ignore database/schema.sql or MySQL migrations.
+/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+
+# Per-node credentials created locally; never part of Docker context.
+/secrets/
