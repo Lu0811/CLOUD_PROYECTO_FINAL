@@ -27,7 +27,8 @@ try {
       }
       assert.equal(ready, true, output)
       const response = await fetch('http://127.0.0.1:3100/api/probe?synthetic=1', { headers: {
-        'X-Forwarded-For': '198.51.100.20', 'X-Forwarded-Proto': 'https',
+        'X-Forwarded-For': '198.51.100.20', 'X-Forwarded-Proto': process.env.TRUST_CLOUDFRONT === 'true' ? 'http' : 'https',
+        'CloudFront-Forwarded-Proto': 'https',
         Cookie: 'synthetic=request', Authorization: 'Bearer synthetic'
       } })
       const body = await response.json()

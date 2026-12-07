@@ -17,6 +17,12 @@ export function createApp({ fogRouter = null } = {}) {
     app.set('trust proxy', /^\d+$/.test(val) ? Number(val) : val)
   }
 
+  // Only accept CloudFront's generated protocol through a configured trusted ingress.
+  app.use((req, res, next) => {
+    if (process.env.TRUST_CLOUDFRONT === 'true' && app.get('trust proxy fn')(req.socket.remoteAddress, 0) && req.headers['cloudfront-forwarded-proto'] === 'https') req.headers['x-forwarded-proto'] = 'https'
+    next()
+  })
+
   // Cabeceras de seguridad básicas para una API JSON.
   app.use((req, res, next) => {
     res.set({

@@ -4,7 +4,9 @@ hours = 730
 additional = {
     'fargate_2_tasks_025vcpu_05gib': 2 * hours * (.25 * .03238 + .5 * .00356),
     'alb_hours': hours * .0225,
-    'ipv4_2_tasks_2_alb': 4 * hours * .005,
+    'ipv4_2_tasks_internal_alb': 2 * hours * .005,
+    'cloudfront_budget_before_free_allowances': 10 * .085 + 100000 / 10000 * .01 + .02,
+    'target_tracking_alarm_budget': 4 * .10,
     'ecr_2gb': 2 * .10,
     'new_registry_secret': .40,
     'logs_2gb_ingest_1gb_storage': 2 * .50 + .03,

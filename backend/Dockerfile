@@ -1,11 +1,25 @@
 # syntax=docker/dockerfile:1
 # Repository root is the build context; Fog contracts are shared with Express.
-FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS dependencies
+FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS security-base
+# Targeted Debian security backports; fail rather than silently change versions.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends --only-upgrade \
+    libpam0g=1.5.2-6+deb12u3 \
+    libpam-modules=1.5.2-6+deb12u3 \
+    libpam-modules-bin=1.5.2-6+deb12u3 \
+    libpam-runtime=1.5.2-6+deb12u3 \
+    zlib1g=1:1.2.13.dfsg-1+deb12u1 \
+ && rm -rf /var/lib/apt/lists/* \
+ && find /usr /bin /sbin -xdev -type f \( -perm -4000 -o -perm -2000 \) -exec chmod a-s {} +
+# glibc gettext mitigation: do not accept caller-controlled locale catalogs.
+ENV LC_ALL=C LANG=C LANGUAGE=C
+
+FROM security-base AS dependencies
 WORKDIR /app/backend
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 
-FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS app
+FROM security-base AS app
 WORKDIR /app/backend
 ENV NODE_ENV=production DEPLOY_MODE=cloud HOST=0.0.0.0 PORT=3001 FOG_INGESTION_ENABLED=false
 COPY --from=dependencies --chown=node:node /app/backend/node_modules ./node_modules

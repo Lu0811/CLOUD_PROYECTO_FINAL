@@ -49,6 +49,7 @@ services:
     depends_on:
       init: {condition: service_completed_successfully}
     networks: [stage6]
+    cap_drop: [ALL]
     read_only: true
     tmpfs: [/tmp]
     stop_grace_period: 30s
@@ -66,6 +67,7 @@ services:
     depends_on:
       backend: {condition: service_healthy}
     networks: [stage6, web]
+    cap_drop: [ALL]
     read_only: true
     tmpfs: [/tmp, /app/.next/cache]
     stop_grace_period: 30s

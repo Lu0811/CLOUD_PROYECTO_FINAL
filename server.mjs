@@ -71,6 +71,7 @@ await app.prepare()
 let draining = false
 const server = http
   .createServer((req, res) => {
+    if (process.env.TRUST_CLOUDFRONT === 'true' && trustIngress(req.socket.remoteAddress) && req.headers['cloudfront-forwarded-proto'] === 'https') req.headers['x-forwarded-proto'] = 'https'
     if (req.url === '/healthz') {
       res.writeHead(draining ? 503 : 200, { 'Content-Type': 'application/json' })
       return res.end(JSON.stringify({ status: draining ? 'draining' : 'ok' }))

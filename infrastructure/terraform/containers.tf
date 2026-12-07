@@ -76,7 +76,7 @@ resource "aws_security_group" "containers" {
   vpc_id   = aws_vpc.main.id
 }
 resource "aws_vpc_security_group_ingress_rule" "containers_https" {
-  count             = local.containers_prepare ? 1 : 0
+  count             = local.containers_prepare && !var.containers_cloudfront ? 1 : 0
   security_group_id = aws_security_group.containers_alb[0].id
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "tcp"
@@ -84,7 +84,7 @@ resource "aws_vpc_security_group_ingress_rule" "containers_https" {
   to_port           = 443
 }
 resource "aws_vpc_security_group_ingress_rule" "containers_http" {
-  count             = local.containers_prepare ? 1 : 0
+  count             = local.containers_prepare && !var.containers_cloudfront ? 1 : 0
   security_group_id = aws_security_group.containers_alb[0].id
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "tcp"
@@ -189,9 +189,10 @@ resource "aws_iam_role_policy" "containers_metrics" {
 resource "aws_lb" "containers" {
   count                      = local.containers_prepare ? 1 : 0
   name                       = "${local.name_prefix}-containers"
+  internal                   = var.containers_cloudfront
   load_balancer_type         = "application"
   security_groups            = [aws_security_group.containers_alb[0].id]
-  subnets                    = [for subnet in aws_subnet.public : subnet.id]
+  subnets                    = var.containers_cloudfront ? [for subnet in aws_subnet.fog_private : subnet.id] : [for subnet in aws_subnet.public : subnet.id]
   drop_invalid_header_fields = true
 }
 resource "aws_lb_target_group" "containers" {
@@ -217,21 +218,25 @@ resource "aws_lb_listener" "containers_http" {
   port              = 80
   protocol          = "HTTP"
   default_action {
-    type = "redirect"
-    redirect {
-      port        = "443"
-      protocol    = "HTTPS"
-      status_code = "HTTP_301"
+    type             = var.containers_cloudfront ? "forward" : "redirect"
+    target_group_arn = var.containers_cloudfront ? aws_lb_target_group.containers["frontend"].arn : null
+    dynamic "redirect" {
+      for_each = var.containers_cloudfront ? [] : [1]
+      content {
+        port        = "443"
+        protocol    = "HTTPS"
+        status_code = "HTTP_301"
+      }
     }
   }
 }
 resource "aws_lb_listener" "containers_https" {
-  count             = local.containers_prepare && var.containers_certificate_arn != null ? 1 : 0
+  count             = local.containers_prepare && local.containers_https_enabled ? 1 : 0
   load_balancer_arn = aws_lb.containers[0].arn
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
-  certificate_arn   = var.containers_certificate_arn
+  certificate_arn   = local.containers_tls_arn
   default_action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.containers["frontend"].arn
@@ -264,17 +269,17 @@ resource "aws_ecs_task_definition" "containers" {
     cpu_architecture        = "ARM64"
     operating_system_family = "LINUX"
   }
-  container_definitions = jsonencode([{ name = each.key, image = "${aws_ecr_repository.containers[each.key].repository_url}@${lookup(var.containers_images, each.key, "sha256:missing")}", essential = true, user = "1000", stopTimeout = 30,
-    portMappings = [{ containerPort = each.value.port, protocol = "tcp" }],
+  container_definitions = jsonencode([{ name = each.key, image = "${aws_ecr_repository.containers[each.key].repository_url}@${lookup(var.containers_images, each.key, "sha256:missing")}", essential = true, user = "1000", stopTimeout = 30, linuxParameters = { capabilities = { add = [], drop = ["ALL"] } },
+    portMappings = [{ containerPort = each.value.port, hostPort = each.value.port, protocol = "tcp" }], mountPoints = [], volumesFrom = [], systemControls = [],
     healthCheck  = { command = ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:${each.value.port}${each.value.health}').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))\""], interval = 30, timeout = 5, retries = 3, startPeriod = 60 },
-    environment  = [for k, v in merge({ NODE_ENV = "production", DEPLOY_MODE = "cloud", TZ = "America/Lima" }, each.key == "backend" ? { HOST = "0.0.0.0", PORT = "3001", FRONTEND_URL = var.containers_origin, TRUST_PROXY = join(",", values(var.public_subnet_cidrs)), DB_POOL_SIZE = "5", DB_SSL_CA_PATH = "/app/certs/rds-global-bundle.crt", FOG_INGESTION_ENABLED = "false", FOG_MONITORING_ENABLED = "true", FOG_MAIN_QUEUE_URL = aws_sqs_queue.fog_ingestion.url, FOG_DLQ_QUEUE_URL = aws_sqs_queue.fog_dlq.url, AWS_REGION = var.aws_region } : { WEB_HOST = "0.0.0.0", WEB_PORT = "3000", WEB_TRUST_PROXY = join(",", values(var.public_subnet_cidrs)), BACKEND_URL = "${var.containers_origin}" }) : { name = k, value = v }],
+    environment  = [for k, v in merge({ NODE_ENV = "production", DEPLOY_MODE = "cloud", TZ = "America/Lima" }, each.key == "backend" ? { HOST = "0.0.0.0", PORT = "3001", FRONTEND_URL = local.containers_public_origin, TRUST_CLOUDFRONT = tostring(var.containers_cloudfront), TRUST_PROXY = join(",", concat(values(var.public_subnet_cidrs), values(var.fog_private_subnet_cidrs))), DB_POOL_SIZE = "5", DB_SSL_CA_PATH = "/app/certs/rds-global-bundle.crt", FOG_INGESTION_ENABLED = "false", FOG_MONITORING_ENABLED = "true", FOG_MAIN_QUEUE_URL = aws_sqs_queue.fog_ingestion.url, FOG_DLQ_QUEUE_URL = aws_sqs_queue.fog_dlq.url, AWS_REGION = var.aws_region } : { WEB_HOST = "0.0.0.0", WEB_PORT = "3000", WEB_TRUST_PROXY = join(",", concat(values(var.public_subnet_cidrs), values(var.fog_private_subnet_cidrs))), BACKEND_URL = local.containers_public_origin, TRUST_CLOUDFRONT = tostring(var.containers_cloudfront) }) : { name = k, value = v }],
     secrets      = each.key == "backend" ? [for k, arn in { DATABASE_URL = "${aws_secretsmanager_secret.backend.arn}:DATABASE_URL::", JWT_SECRET = "${aws_secretsmanager_secret.backend.arn}:JWT_SECRET::", FOG_INGESTION_NODE_AUTH_JSON = "${aws_secretsmanager_secret.containers_registry[0].arn}:FOG_INGESTION_NODE_AUTH_JSON::" } : { name = k, valueFrom = arn }] : [],
     logConfiguration = { logDriver = "awslogs", options = { awslogs-group = aws_cloudwatch_log_group.containers[each.key].name, awslogs-region = var.aws_region, awslogs-stream-prefix = each.key }
     }
   }])
   lifecycle {
     precondition {
-      condition     = var.containers_backend_ready && var.containers_certificate_arn != null && can(regex("^https://[^/]+$", var.containers_origin)) && alltrue([for service in keys(local.containers_services) : can(regex("^sha256:[a-f0-9]{64}$", lookup(var.containers_images, service, "")))])
+      condition     = var.containers_backend_ready && (var.containers_cloudfront || (local.containers_tls_arn != null && can(regex("^https://[^/]+$", var.containers_origin)))) && alltrue([for service in keys(local.containers_services) : can(regex("^sha256:[a-f0-9]{64}$", lookup(var.containers_images, service, "")))])
       error_message = "Activation requires published digests, valid HTTPS origin/certificate and confirmed migration 014/runtime secret/RDS TLS readiness."
     }
   }
@@ -307,7 +312,7 @@ resource "aws_ecs_service" "containers" {
   lifecycle {
     ignore_changes = [desired_count]
   }
-  depends_on = [aws_lb_listener_rule.containers_api, aws_iam_role_policy.containers_execution]
+  depends_on = [aws_lb_listener_rule.containers_edge_api, aws_lb_listener_rule.containers_api, aws_iam_role_policy.containers_execution]
 }
 resource "aws_appautoscaling_target" "containers" {
   for_each           = local.containers_running

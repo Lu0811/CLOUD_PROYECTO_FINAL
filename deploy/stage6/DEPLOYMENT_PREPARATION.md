@@ -98,3 +98,75 @@ Fuentes:
 - https://aws.amazon.com/cloudwatch/pricing/
 - https://aws.amazon.com/ebs/pricing/
 - https://aws.amazon.com/rds/mysql/pricing/
+
+## Parámetros HTTPS preparados en Stage 6.3
+
+`containers-https.tf` permite indicar `containers_domain` (FQDN confirmado) y
+`containers_zone_id` (zona pública existente); alternativamente,
+`containers_create_zone=true` y `containers_zone_name` crean la zona mediante
+Terraform. El dominio debe estar registrado y bajo control del equipo. Si su DNS
+está en otro proveedor, delegar una zona/subzona a los NS de Route 53. No se compra
+ni registra un dominio automáticamente. Considerar renovación y costos de dominio
+más hosted zone. El certificado ACM se solicita en la región del ALB, se valida con
+CNAME DNS y habilita el listener solo tras validación. El alias A apunta al ALB.
+Sin dominio ni certificado todos estos recursos permanecen desactivados; ECS sigue
+bloqueado. Un ARN existente válido también sigue siendo admitido.
+
+Las referencias reales publicadas están en `containers-images.tfvars.json` y se
+cargan explícitamente con `-var-file=../../deploy/stage6/containers-images.tfvars.json`
+desde infrastructure/terraform. Seleccionan manifests ejecutables ARM64, no el
+manifest de attestations de BuildKit. Los índices/tag y escaneos se registran en
+STAGE63_CHECKPOINT.json. Ambos escaneos básicos completaron con 5 HIGH, 8 MEDIUM,
+5 LOW; revisar/remediar los HIGH antes de activar. Cualquier nueva publicación
+requiere otra autorización y un tag distinto por inmutabilidad.
+
+## Decisión vigente: HTTPS sin dominio propio
+
+`containers_cloudfront=true` es ahora el modo predeterminado. No requiere adquirir
+un dominio: CloudFront asignará cloudfront.net y usará su certificado administrado.
+La URL real aparecerá en containers_cloudfront_url tras un apply autorizado.
+No es un requisito usar Route 53/ACM para este modo; la alternativa anterior se
+conserva seleccionando containers_cloudfront=false y aportando dominio/certificado.
+
+CloudFront → VPC Origin → ALB interno en las dos subnets fog_private existentes.
+No cambia las subnets ni recursos Fog. El IGW existente satisface el prerrequisito
+VPC, pero el tráfico de origen no usa Internet. SG del ALB admite HTTP solo desde
+la prefix list administrada de CloudFront (peso 55 dentro de cuota estándar 60).
+La ruta privada evita el acceso público directo y no requiere header secreto.
+VPC Origin crea ENI/SG/rol service-linked administrados por AWS como dependencias
+del recurso Terraform; no se crean manualmente ni se modifica su SG reservado.
+Verificar permisos service-linked, espacio IPv4 y cuotas antes de apply.
+
+TLS termina en CloudFront: el salto privado CloudFront→ALB es HTTP, no TLS de
+extremo a extremo. Esta limitación requiere conformidad antes de producción;
+si se exige TLS también al origen, deberá disponerse de hostname/certificado
+válido para ALB. No usar certificado ficticio/autofirmado para eludirlo.
+
+CachingDisabled en toda la distribución, sin caché de errores; se reenvían todos
+los headers del viewer (incluidos Host/Authorization), cookies y query strings.
+Se permiten los siete métodos HTTP y HTTP del viewer redirige a HTTPS. No hay
+cache separado para APIs ni sesiones. CloudFront genera CloudFront-Forwarded-Proto;
+Express y server.mjs lo normalizan a HTTPS únicamente desde ingress confiable.
+TRUST_PROXY/WEB_TRUST_PROXY incluyen subnets privadas ALB y públicas de tareas;
+los SG limitan los emisores reales. Health checks HTTP siguen siendo HTTP.
+FRONTEND_URL y BACKEND_URL usan la URL real de CloudFront; /api va al backend.
+
+prepare crea la distribución sin tareas (503 hasta activación). active requiere
+imágenes realmente corregidas/publicadas, revisión de riesgos residuales, migración
+014, secretos y verificación RDS TLS; no exige dominio propio en modo CloudFront.
+No usar los digests ECR anteriores como si incluyeran las correcciones locales.
+La protección de caché y forwarding se comprobó en Terraform; no se ejecutaron
+pruebas cloud mientras no exista despliegue autorizado. VPC origins no soporta
+gRPC ni triggers origin request/response de Lambda@Edge; esta app no los utiliza.
+
+Costos CloudFront Pay-as-you-go, PriceClass_100: US/Europa (mayor latencia posible
+desde Perú), sin mínimo mensual; no se contrata plan de tarifa plana. Escenario
+10 GB salida, 100000 solicitudes HTTPS y 1 GB hacia origen: USD 0.97 antes de
+franquicias (0.085/GB salida + 0.01/10000 HTTPS + 0.02/GB hacia origen).
+La tarifa publicada incluye 1 TB/10 millones solicitudes mensuales por cuenta;
+sujeto a consumo agregado, salida/solicitudes del escenario pueden costar cero,
+quedando transferencia de cuerpos hacia origen. VPC origin no añade cargo de
+ENI privada; se conservan ALB/LCU y las dos IPv4 de tareas, se evitan las dos IPv4
+públicas del ALB (USD 7.30/730h). No se añaden NAT/endpoints de pago.
+Fuentes: https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/
+y https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html
