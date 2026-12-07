@@ -57,12 +57,14 @@ resource "aws_iam_role_policy" "fog_automation" {
   for_each = local.fog_automation_handlers
   role     = aws_iam_role.fog_automation[each.key].id
   policy = jsonencode({ Version = "2012-10-17", Statement = concat(each.key == "dlq" ? [{ Effect = "Allow", Action = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"], Resource = aws_sqs_queue.fog_dlq.arn }] : [], [
-    { Effect = "Allow", Action = ["secretsmanager:GetSecretValue"], Resource = concat([aws_secretsmanager_secret.fog_database.arn], each.key == "reconciliation" ? [aws_secretsmanager_secret.fog_auth.arn] : []) },
+    { Effect = "Allow", Action = ["secretsmanager:GetSecretValue"], Resource = aws_secretsmanager_secret.fog_database.arn },
     { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.fog_automation[each.key].arn}:*" },
     { Effect = "Allow", Action = ["ec2:DescribeNetworkInterfaces", "ec2:DescribeSubnets"], Resource = "*" },
     { Effect = "Allow", Action = ["ec2:CreateNetworkInterface"], Resource = "*" },
     { Effect = "Allow", Action = ["ec2:DeleteNetworkInterface", "ec2:AssignPrivateIpAddresses", "ec2:UnassignPrivateIpAddresses"], Resource = "*" }
-  ]) })
+    ], each.key == "reconciliation" ? [
+    { Effect = "Allow", Action = ["secretsmanager:GetSecretValue"], Resource = aws_secretsmanager_secret.fog_auth.arn }
+  ] : []) })
 }
 resource "aws_lambda_function" "fog_automation" {
   for_each                       = local.fog_automation_handlers

@@ -2,7 +2,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import mysql from 'mysql2/promise'
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { AdmsDevice } from '../../../fog/src/adapters/adms-device.js'
+import { PhysicalReceiver } from '../../../fog/src/processing/physical-receiver.js'
+import { SqliteStore } from '../../../fog/src/storage/sqlite-store.js'
 import { MysqlFogRepository } from '../../../backend/src/fog/mysql-repository.js'
 import { hashNodeToken } from '../../../backend/src/fog/node-auth.js'
 import { FogMonitoring } from '../../../backend/src/fog/monitoring.js'
@@ -15,11 +20,13 @@ import { createConsumer } from '../src/handler.js'
 import { processEvent } from '../src/processing.js'
 import { reconcile } from '../src/automation.js'
 
-test('unified local ingestion/consumer: physical MySQL receipt, rollback, duplicates, conflicts and bounded recovery', async () => {
+test('HTTP AdmsDevice to SQLite/outbox, ingestion and MySQL: physical receipt, rollback, duplicates, conflicts and recovery', async () => {
   if (process.env.NODE_ENV !== 'test' || process.env.DATABASE_URL || !process.env.FOG_CONSUMER_TEST_PASSWORD ||
       !/^[a-f0-9]{64}$/.test(process.env.FOG_CONSUMER_TEST_MARKER || '')) throw Error('Isolated runner required')
   const pool = mysql.createPool({ host: '127.0.0.1', port: 33061, user: 'fog_test', password: process.env.FOG_CONSUMER_TEST_PASSWORD,
     database: 'fog_processing_test', connectionLimit: 4, multipleStatements: true, dateStrings: true })
+  const directory = mkdtempSync(join(tmpdir(), 'hr-physical-chain-'))
+  let adapter, store
   try {
     let ready = false
     for (let i = 0; i < 90; i++) { try { await pool.query('SELECT 1'); ready = true; break } catch { await new Promise(r => setTimeout(r, 1000)) } }
@@ -42,11 +49,29 @@ test('unified local ingestion/consumer: physical MySQL receipt, rollback, duplic
     const queued = []
     const ingestion = createHandler({ loadRegistry: async () => [actor], physicalEnabled: () => true,
       publish: async value => { queued.push(value); return { MessageId: 'queue-ack' } } })
-    const punch = physical('UNKNOWN')
+    store = new SqliteStore({ path: join(directory, 'events.sqlite'), ...identity })
+    const receiver = new PhysicalReceiver({ store, ...identity, devicePolicy: actor.devicePolicies[0] })
+    adapter = new AdmsDevice({ ...identity, devicePolicy: actor.devicePolicies[0], host: '127.0.0.1', port: 0,
+      allowedIps: ['127.0.0.1'], receiveBatch: events => receiver.receive(events) })
+    await adapter.start()
+    const upload = await fetch(`http://127.0.0.1:${adapter.server.address().port}/iclock/cdata?SN=SN-TEST&table=ATTLOG`,
+      { method: 'POST', body: 'UNKNOWN\t2026-12-07 08:00:00\t0\t1\t0' })
+    assert.equal(upload.status, 200)
+    assert.equal(await upload.text(), 'OK: 1')
+    const [pending] = store.getPending()
+    assert.equal(store.getCounters().events, 1)
+    assert.equal(store.getCounters().outbox, 1)
+    assert.equal(store.getCounters().pending, 1)
+    const submission = toSubmission(pending.event)
+    const punch = submission.event
+    assert.deepEqual(punch, physical('UNKNOWN'))
     const response = await ingestion({ version: '2.0', rawPath: '/api/fog/v1/events/batch', requestContext: { http: { method: 'POST' } },
       headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
-      body: JSON.stringify({ contractVersion: 1, nodeId: actor.nodeId, branchId: actor.branchId, events: [toSubmission(punch)] }) })
-    assert.equal(JSON.parse(response.body).results[0].receipt.acceptanceStage, 'queue')
+      body: JSON.stringify({ contractVersion: 1, nodeId: actor.nodeId, branchId: actor.branchId, events: [submission] }) })
+    const receipt = JSON.parse(response.body).results[0].receipt
+    assert.equal(receipt.acceptanceStage, 'queue')
+    store.acknowledge(punch.eventId, receipt)
+    assert.equal(store.getCounters().accepted, 1)
     assert.equal((await pool.query('SELECT COUNT(*) AS n FROM fog_ingested_events'))[0][0].n, 0)
     const first = { eventSourceARN: 'local-queue', messageId: 'one', body: JSON.stringify(queued[0]) }
     assert.equal((await consumer({ Records: [first] })).batchItemFailures.length, 1)
@@ -80,5 +105,10 @@ test('unified local ingestion/consumer: physical MySQL receipt, rollback, duplic
     assert.equal(monitoring.summary.cloud.physicalReceived, 2)
     assert.equal(monitoring.summary.cloud.physicalPendingReview, 2)
     assert.equal((await reconcile({ pool, runId: 'repeat', limit: 1, authorizeEvent, physicalEnabled: true })).selected, 0)
-  } finally { await pool.end() }
+  } finally {
+    await adapter?.close()
+    store?.close()
+    rmSync(directory, { recursive: true, force: true })
+    await pool.end()
+  }
 })

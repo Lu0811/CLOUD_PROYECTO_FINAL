@@ -1,8 +1,12 @@
 # Physical Fog Integration
 
-Implementation in the working tree; **not tested, built, deployed, activated or
-verified with hardware in this change**. Baseline Stage 1–6 evidence remains scoped
-to the previously validated synthetic system. Keep physical cloud switches false.
+Validated locally with HTTP AdmsDevice emulation and disposable MySQL: 53 focused
+cases passed, frontend compiled once, Lambda ZIPs generated/inspected and Terraform
+validated. One final plan proposes seven in-place updates with physical flags off.
+See [validation evidence](../../deploy/physical/VALIDATION_RESULTS.json) for exact
+scope, artifact hashes and the protected saved plan path. **No hardware validation,
+cloud pipeline write, deployment or physical activation was performed.** Baseline
+Stage 1–6 evidence retains its original scope. Keep physical cloud switches false.
 
 ## One pipeline, two device profiles
 
@@ -156,9 +160,10 @@ registering that node. Never print/copy the token into Git or logs. Existing phy
 SQLite events created by the old demo-ID adapter need a separate migration/review;
 this change does not rewrite immutable records to a new identity profile.
 
-## Future validation and release commands — NOT executed
+## Validation and release commands
 
-From the repository root, after explicit authorization:
+The focused validation recorded above is complete. The commands below are the
+reference commands for later targeted rechecks; do not rerun unchanged scopes:
 
 ```sh
 node --test fog/test/physical-device.test.js fog/test/simulated-device.test.js fog/test/local-processor.test.js fog/test/agent.test.js fog/test/sqlite-store.test.js fog/test/sync.test.js
@@ -173,7 +178,9 @@ The MySQL runners use disposable, guarded local Docker databases only. Later add
 actual clock/ACK/reboot tests, mixed-node offline recovery, restart/power-loss cases,
 ambiguous/nonexistent DST times and the full Stage 1–6 regression acceptance.
 
-Future build/review commands (also NOT executed):
+The packagers, frontend build and Terraform validation/plan were executed during
+preparation as recorded in the evidence. The following are reference commands for
+a later changed candidate, not instructions to repeat the completed work:
 
 ```sh
 node serverless/scripts/package.mjs
@@ -200,6 +207,18 @@ activation without enabled processing, consumer mapping and general ingestion.
 Append `fog-sao-paulo` to the preserved `fog_monitored_node_ids` list and update the
 backend registry when activating. This dependency check cannot prove real validation.
 Review/apply only a fresh authorized plan, never a historical plan; no apply was run.
+For the next authorized Lambda/IAM deployment, verify that the recorded artifact
+hashes and saved plan still match the reviewed candidate, then use:
+
+```sh
+terraform -chdir=infrastructure/terraform apply /private/tmp/hr-physical-validation/physical-fog.tfplan
+```
+
+This command has NOT been executed. Keep physical flags off. If source/artifacts,
+configuration or infrastructure changed, regenerate a plan under the next deployment
+authorization instead of applying this saved one. Backend/frontend monitoring also
+requires the normal Stage 6 image release; this saved plan keeps existing image
+digests and does not publish those changes.
 
 ## Firmware assumptions still unverified
 
