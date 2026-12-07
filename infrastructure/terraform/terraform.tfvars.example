@@ -1,0 +1,28 @@
+aws_region   = "us-east-1"
+project_name = "hr-project"
+environment  = "dev"
+
+vpc_cidr = "10.0.0.0/16"
+
+public_subnet_cidrs = {
+  a = "10.0.1.0/24"
+  b = "10.0.2.0/24"
+}
+
+availability_zones = {
+  a = "us-east-1a"
+  b = "us-east-1b"
+}
+
+# Documentation-only address: replace in the Git-ignored terraform.tfvars file.
+allowed_client_cidr = "203.0.113.10/32"
+
+rds_engine_version      = "8.4.13"
+rds_instance_class      = "db.t4g.micro"
+rds_allocated_storage   = 20
+rds_database_name       = "sistema_rrhh"
+rds_master_username     = "dbadmin"
+rds_deletion_protection = true
+
+# Choose a new unique name before any future, explicitly approved deletion.
+rds_final_snapshot_identifier = "hr-project-dev-db-final"

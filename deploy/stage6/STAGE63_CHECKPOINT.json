@@ -1,0 +1,456 @@
+{
+  "stage": "6.3",
+  "checkpoint": "Stage 6 closed: CloudFront/Fargate operational, three local Fog nodes online, Serverless pipeline verified with EC2 stopped as temporary backup",
+  "plan_path": "/tmp/hr-stage63-ecr.tfplan",
+  "plan_sha256": "ef546ca9249de31a81d0fae326e729ea12a0cde940670605e002ea6e3992bda6",
+  "terraform_version": "1.16.4",
+  "plan_timestamp": "2026-12-07T00:53:09Z",
+  "phase": "ecr",
+  "changes": [
+    {
+      "address": "aws_ecr_lifecycle_policy.containers[\"backend\"]",
+      "actions": [
+        "create"
+      ],
+      "name": "hr-project-dev-backend"
+    },
+    {
+      "address": "aws_ecr_lifecycle_policy.containers[\"frontend\"]",
+      "actions": [
+        "create"
+      ],
+      "name": "hr-project-dev-frontend"
+    },
+    {
+      "address": "aws_ecr_repository.containers[\"backend\"]",
+      "actions": [
+        "create"
+      ],
+      "name": "hr-project-dev-backend"
+    },
+    {
+      "address": "aws_ecr_repository.containers[\"frontend\"]",
+      "actions": [
+        "create"
+      ],
+      "name": "hr-project-dev-frontend"
+    }
+  ],
+  "existing_resources_changed": false,
+  "fmt": "passed",
+  "validate": "passed",
+  "apply_executed": true,
+  "terraform_coverage": "Existing Stage 5 API Gateway, Lambda, SQS/DLQ, SNS, Scheduler, IAM, logs/alarms and networking are present in existing state and configuration. Stage 6 resources declared in containers.tf; this phase creates only ECR.",
+  "pending": "Definitive EC2 destruction not authorized. Security follow-up Stage 7 and exhaustive validation Stage 8 deferred; neither started.",
+  "images_preparation": {
+    "tag": "stage6-054627f89ca0-20261207t005825z",
+    "platform": "linux/arm64",
+    "published": true,
+    "images": [
+      {
+        "tag": "267278679787.dkr.ecr.us-east-1.amazonaws.com/hr-project-dev-frontend:stage6-054627f89ca0-20261207t005825z",
+        "local_image_id": "sha256:387d41f5a1fe52468c194178697d43224431cfa95604bcdfc370346d7c2900b5",
+        "platform": "linux/arm64",
+        "user": "node",
+        "healthcheck_present": true,
+        "registry_tag_digest": "sha256:387d41f5a1fe52468c194178697d43224431cfa95604bcdfc370346d7c2900b5",
+        "linux_arm64_manifest_digest": "sha256:8730f97030edba248eff44341c7f6b88310e37db31cad5e4a20e198c59941fa5",
+        "immutable_task_reference": "267278679787.dkr.ecr.us-east-1.amazonaws.com/hr-project-dev-frontend@sha256:8730f97030edba248eff44341c7f6b88310e37db31cad5e4a20e198c59941fa5",
+        "registry_tags": [
+          "stage6-054627f89ca0-20261207t005825z"
+        ],
+        "scan_status": "COMPLETE",
+        "finding_severity_counts": {
+          "HIGH": 5,
+          "MEDIUM": 8,
+          "LOW": 5
+        },
+        "high_findings": [
+          {
+            "name": "CVE-2026-85091",
+            "uri": "https://nvd.nist.gov/vuln/detail/CVE-2026-85091",
+            "package": [
+              "zlib"
+            ]
+          },
+          {
+            "name": "CVE-2025-6020",
+            "uri": "https://nvd.nist.gov/vuln/detail/CVE-2025-6020",
+            "package": [
+              "pam"
+            ]
+          },
+          {
+            "name": "CVE-2026-53615",
+            "uri": "https://nvd.nist.gov/vuln/detail/CVE-2026-53615",
+            "package": [
+              "util-linux"
+            ]
+          },
+          {
+            "name": "CVE-2026-53613",
+            "uri": "https://nvd.nist.gov/vuln/detail/CVE-2026-53613",
+            "package": [
+              "util-linux"
+            ]
+          },
+          {
+            "name": "CVE-2026-84243",
+            "uri": "https://nvd.nist.gov/vuln/detail/CVE-2026-84243",
+            "package": [
+              "glibc"
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "267278679787.dkr.ecr.us-east-1.amazonaws.com/hr-project-dev-backend:stage6-054627f89ca0-20261207t005825z",
+        "local_image_id": "sha256:3a7f4ba73f91e7409b924126d9e381197934f834830cbc09d4cb24fc769d2a7d",
+        "platform": "linux/arm64",
+        "user": "node",
+        "healthcheck_present": true,
+        "registry_tag_digest": "sha256:3a7f4ba73f91e7409b924126d9e381197934f834830cbc09d4cb24fc769d2a7d",
+        "linux_arm64_manifest_digest": "sha256:bebe05910a1ffa0cdd9cff597048c9f4b75beedbd3d920d18644770131605c62",
+        "immutable_task_reference": "267278679787.dkr.ecr.us-east-1.amazonaws.com/hr-project-dev-backend@sha256:bebe05910a1ffa0cdd9cff597048c9f4b75beedbd3d920d18644770131605c62",
+        "registry_tags": [
+          "stage6-054627f89ca0-20261207t005825z"
+        ],
+        "scan_status": "COMPLETE",
+        "finding_severity_counts": {
+          "HIGH": 5,
+          "MEDIUM": 8,
+          "LOW": 5
+        },
+        "high_findings": [
+          {
+            "name": "CVE-2026-53615",
+            "uri": "https://nvd.nist.gov/vuln/detail/CVE-2026-53615",
+            "package": [
+              "util-linux"
+            ]
+          },
+          {
+            "name": "CVE-2026-53613",
+            "uri": "https://nvd.nist.gov/vuln/detail/CVE-2026-53613",
+            "package": [
+              "util-linux"
+            ]
+          },
+          {
+            "name": "CVE-2026-84243",
+            "uri": "https://nvd.nist.gov/vuln/detail/CVE-2026-84243",
+            "package": [
+              "glibc"
+            ]
+          },
+          {
+            "name": "CVE-2026-85091",
+            "uri": "https://nvd.nist.gov/vuln/detail/CVE-2026-85091",
+            "package": [
+              "zlib"
+            ]
+          },
+          {
+            "name": "CVE-2025-6020",
+            "uri": "https://nvd.nist.gov/vuln/detail/CVE-2025-6020",
+            "package": [
+              "pam"
+            ]
+          }
+        ]
+      }
+    ],
+    "build_result": "Published authorized tag; remote ARM64 manifests and completed basic scans verified."
+  },
+  "apply_result": {
+    "added": 4,
+    "changed": 0,
+    "destroyed": 0
+  },
+  "ecr_verification": {
+    "repositories": 2,
+    "immutable_tags": true,
+    "scan_on_push": true,
+    "encryption": "AES256",
+    "lifecycle": "untagged expires after 7 days; tagged releases retained",
+    "terraform_state_resources": 4
+  },
+  "prepare_plan": {
+    "path": "/tmp/hr-stage63-prepare.tfplan",
+    "sha256": "61d6faf6ad5736a788db3397d7cbf50a0d67a4ec2615b1e536409f803c0fbf16",
+    "created": 31,
+    "updated": 1,
+    "destroyed": 0,
+    "replaced": 0,
+    "tasks": 0,
+    "domain": null,
+    "certificate_requested": false,
+    "existing_updates": [
+      "aws_vpc_endpoint.fog_secrets"
+    ],
+    "applied": false
+  },
+  "security_remediation": "See SECURITY_REMEDIATION.json. Local candidates rebuilt/tested only; original ECR images unchanged. Node bundled zlib unresolved; cloud activation not ready.",
+  "edge_plan": {
+    "path": "/tmp/hr-stage63-edge.tfplan",
+    "sha256": "0dbebc518af5e71127bbe33afccd39fa64c2d83ec5e332d25d8b5188dfbeaa5e",
+    "create": 34,
+    "update": 1,
+    "delete": 0,
+    "replace": 0,
+    "tasks": 0,
+    "applied": true,
+    "existing_updates": [
+      "aws_vpc_endpoint.fog_secrets"
+    ],
+    "limitations": [
+      "TLS viewer-to-CloudFront only; HTTP private origin.",
+      "No live CloudFront test without authorized deployment.",
+      "Bundled Node zlib risk acceptance/remediation pending."
+    ],
+    "tests": [
+      "ARM64 images rebuilt locally; no publication",
+      "Backend trusted/untrusted CloudFront protocol 1/1 passed",
+      "Frontend proxy protocol, cookies, JWT forwarding and SIGTERM passed",
+      "fmt/validate/plan/diff check passed"
+    ],
+    "cost_usd_before_allowances": 0.97,
+    "avoided_alb_ipv4_usd": 7.3
+  },
+  "updated_images": {
+    "tag": "stage6-security-20261207t011832z",
+    "published": true,
+    "platform": "linux/arm64",
+    "images": {
+      "frontend": {
+        "tag": "stage6-security-20261207t011832z",
+        "index_digest": "sha256:27fad1741da48fd6b46981512a1da068fd507eb2dec564d859e26d59d0987cc9",
+        "arm64_digest": "sha256:5d89a4b9162fdc5c901ae1dcdd112730796650e00a2f6ac631f206a517c3143d",
+        "scan_status": "COMPLETE",
+        "severity_counts": {
+          "HIGH": 3,
+          "MEDIUM": 6,
+          "LOW": 5
+        },
+        "high_cves": [
+          "CVE-2026-53613",
+          "CVE-2026-53615",
+          "CVE-2026-84243"
+        ]
+      },
+      "backend": {
+        "tag": "stage6-security-20261207t011832z",
+        "index_digest": "sha256:4516054136dc25238d1ca258e38e7556e11437159df5ce48b90b6bedff8291b9",
+        "arm64_digest": "sha256:5a204ac59ca14eedafd873edf038997a960c7634425b694088e83a2abd53b94a",
+        "scan_status": "COMPLETE",
+        "severity_counts": {
+          "HIGH": 3,
+          "MEDIUM": 6,
+          "LOW": 5
+        },
+        "high_cves": [
+          "CVE-2026-53613",
+          "CVE-2026-53615",
+          "CVE-2026-84243"
+        ]
+      }
+    }
+  },
+  "accepted_risks_scope": "Temporarily accepted by user for university development/testing with synthetic data only; private HTTP origin and documented residual CVEs deferred to Stage 7.",
+  "runtime_prerequisites": {
+    "read_only_checked": true,
+    "rrhh_app_tls_verified": true,
+    "rrhh_app_database_dml_verified": true,
+    "rds_tls_cipher": "TLS_AES_256_GCM_SHA384",
+    "migration_014_present": true,
+    "migration_sha256": "fd2a96262f2c3cfb1372b93ccd7a918ffb2a5a7025b971d1d5def728eb51d82d",
+    "registry_populated": true,
+    "sql_applied": true,
+    "secret_modified": true,
+    "registry_string_verified": true,
+    "modified_secret_only": "hr-project-dev/containers-registry",
+    "backend_secret_unchanged": true
+  },
+  "edge_deployment": {
+    "created_total": 34,
+    "updated_total": 1,
+    "destroyed": 0,
+    "replaced": 0,
+    "cloudfront_url": "https://d2xle6jvstp7mp.cloudfront.net",
+    "cloudfront_status": "Deployed",
+    "vpc_origin_status": "Deployed",
+    "alb_scheme": "internal",
+    "terraform_state_verified": true,
+    "https_certificate_validation": 0,
+    "https_health_status_without_tasks": 503,
+    "http_redirect_status": 301,
+    "cache_policy_fix": "Initial distribution create failed: incorrect CachingDisabled ID. Corrected to verified managed ID 4135ea2d-6df8-44a3-9df3-4b5a84be39ad. Reviewed retry created only the same authorized distribution.",
+    "tasks_running": 2
+  },
+  "active_plan": {
+    "path": "/tmp/hr-stage63-active.tfplan",
+    "sha256": "cfa0b01a47095f1be93df3874ea178ebed1f2c8e75893a950e73f9520c99626e",
+    "create": 8,
+    "update": 0,
+    "delete": 0,
+    "replace": 0,
+    "resources": [
+      "aws_appautoscaling_policy.containers[\"backend\"]",
+      "aws_appautoscaling_policy.containers[\"frontend\"]",
+      "aws_appautoscaling_target.containers[\"backend\"]",
+      "aws_appautoscaling_target.containers[\"frontend\"]",
+      "aws_ecs_service.containers[\"backend\"]",
+      "aws_ecs_service.containers[\"frontend\"]",
+      "aws_ecs_task_definition.containers[\"backend\"]",
+      "aws_ecs_task_definition.containers[\"frontend\"]"
+    ],
+    "images_verified": true,
+    "phase": "active",
+    "applied": true
+  },
+  "cost_estimate_usd_monthly": {
+    "prepare_fixed_alb_and_new_secret_approx": 17,
+    "activation_minimum_fargate_and_two_ipv4": 21.72,
+    "exclusions": "LCU, logs, storage, requests/data, autoscaling, rolling deployment overlap, taxes; existing EC2/RDS retained."
+  },
+  "active_validation": {
+    "url": "https://d2xle6jvstp7mp.cloudfront.net",
+    "resources_created": 8,
+    "resources_changed": 0,
+    "resources_destroyed": 0,
+    "services": [
+      {
+        "Name": "frontend",
+        "Running": 1,
+        "Pending": 0,
+        "Desired": 1,
+        "Deployments": [
+          "COMPLETED"
+        ],
+        "Rollback": {
+          "enable": true,
+          "rollback": true,
+          "resetOnHealthyTask": true,
+          "thresholdConfiguration": {
+            "type": "BOUNDED_PERCENT",
+            "value": 50
+          }
+        }
+      },
+      {
+        "Name": "backend",
+        "Running": 1,
+        "Pending": 0,
+        "Desired": 1,
+        "Deployments": [
+          "COMPLETED"
+        ],
+        "Rollback": {
+          "enable": true,
+          "rollback": true,
+          "resetOnHealthyTask": true,
+          "thresholdConfiguration": {
+            "type": "BOUNDED_PERCENT",
+            "value": 50
+          }
+        }
+      }
+    ],
+    "target_groups": {
+      "frontend": [
+        "healthy"
+      ],
+      "backend": [
+        "healthy"
+      ]
+    },
+    "runtime": "ARM64 task definitions and actual running image digests match published ARM64 manifests; 256 CPU / 512 MiB per service",
+    "logs": {
+      "frontend": {
+        "streams": 1,
+        "events": 2,
+        "startup_logged": true,
+        "database_connected": false,
+        "configuration_failure": false
+      },
+      "backend": {
+        "streams": 1,
+        "events": 3,
+        "startup_logged": true,
+        "database_connected": true,
+        "configuration_failure": false
+      }
+    },
+    "functional": "Passed production HTML/static assets, health/readiness, synthetic login/JWT, invalid JWT rejection, no auth cookies (bearer design), cookie-bearing request, CORS/preflight, authenticated cache isolation, synthetic worker create/read/delete and Monitoring Dashboard APIs. Synthetic user/worker removed; audit retained.",
+    "cookies_scope": "Cloud integration verified no auth Set-Cookie and requests containing cookies; transparent Set-Cookie/Secure forwarding previously tested locally. No browser UI walkthrough performed.",
+    "pipeline": {
+      "eventId": "evt-0cce89c0aa6dadf80862b5ac5a666bcfef7a53ad4cdc80a4602d18b040f83927",
+      "duplicateMessageId": "104f5538-23db-4da3-be7b-782141b66f1a",
+      "sqliteAccepted": 1,
+      "pending": 0,
+      "synthetic": true,
+      "processedResults": 1,
+      "duplicateObserved": true,
+      "existingFogDatabaseUntouched": true
+    },
+    "scaling": [
+      {
+        "Resource": "service/hr-project-dev-containers/backend",
+        "Type": "TargetTrackingScaling",
+        "Target": 60.0,
+        "ScaleIn": 300,
+        "ScaleOut": 60
+      },
+      {
+        "Resource": "service/hr-project-dev-containers/frontend",
+        "Type": "TargetTrackingScaling",
+        "Target": 60.0,
+        "ScaleIn": 300,
+        "ScaleOut": 60
+      }
+    ],
+    "intensive_scaling_test": false,
+    "rollback": "Circuit breaker enabled for both; EC2 running and HTTPS health 200; no cutover or EC2 retirement",
+    "terraform_final_plan": "No changes; active configuration persisted in ignored local auto.tfvars; no additional apply",
+    "normalization_fix": "Declared hostPort and empty capabilities.add/mountPoints/volumesFrom/systemControls defaults already returned by ECS. Configuration-only correction; no runtime changes.",
+    "git_diff_check": "passed",
+    "cost_estimate": {
+      "hours": 730,
+      "additional": {
+        "fargate_2_tasks_025vcpu_05gib": 14.4175,
+        "alb_hours": 16.425,
+        "ipv4_2_tasks_internal_alb": 7.3,
+        "cloudfront_budget_before_free_allowances": 0.9700000000000001,
+        "target_tracking_alarm_budget": 0.4,
+        "ecr_2gb": 0.2,
+        "new_registry_secret": 0.4,
+        "logs_2gb_ingest_1gb_storage": 1.03
+      },
+      "existing_budget": {
+        "ec2_t4g_small": 12.264,
+        "ec2_ebs_20gb_gp3": 1.6,
+        "rds_t4g_micro": 11.68,
+        "rds_20gb_gp3": 2.3000000000000003,
+        "ipv4_ec2_and_rds": 7.3,
+        "existing_secrets_endpoint_1az": 7.3,
+        "3_application_secrets_plus_rds_managed": 1.6,
+        "variable_stage5_budget_allowance": 5
+      },
+      "additional_low_01lcu": 41.73,
+      "additional_high_1lcu": 46.98,
+      "total_low": 90.77,
+      "total_high": 96.03,
+      "additional_when_both_services_at_2_tasks_1lcu": 68.7
+    },
+    "pending": [
+      "Residual security risks accepted only for synthetic university development/testing, remediation deferred to Stage 7.",
+      "Manual browser UI check and Stage 6.4 recovery/load/cutover validations not performed.",
+      "Auto Scaling may increase tasks and costs; no intensive scaling test executed."
+    ]
+  },
+  "stage64_evidence": [
+    "deploy/stage6/STAGE64_RESULTS.json",
+    "deploy/stage6/STAGE64_CUTOVER.json"
+  ],
+  "closure_evidence": "deploy/stage6/STAGE64_CUTOVER.json"
+}

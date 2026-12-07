@@ -1,0 +1,116 @@
+{
+  "stage": "6.1",
+  "validation_date": "2026-12-06",
+  "branch": "feature/serverless-containers",
+  "stage5_ancestor": "bf32703",
+  "acceptance": "Validación técnica local completada; revisión visual no ejecutada por indisponibilidad del navegador.",
+  "created_files": [
+    ".dockerignore",
+    "Dockerfile",
+    "backend/Dockerfile",
+    "backend/Dockerfile.dockerignore",
+    "backend/src/middleware/mysqlFailureLimiter.js",
+    "backend/test/cloudLimiter.test.js",
+    "backend/test/containerPipeline.test.js",
+    "compose.stage6.yaml",
+    "database/migrations/014_login_rate_limits.sql",
+    "deploy/stage6/README.md",
+    "deploy/stage6/VALIDATION_RESULTS.json",
+    "deploy/stage6/init.mjs",
+    "deploy/stage6/lifecycle.mjs",
+    "deploy/stage6/proxy-check.mjs",
+    "deploy/stage6/smoke.mjs"
+  ],
+  "modified_files": [
+    "backend/src/app.js",
+    "backend/src/config/env.js",
+    "backend/src/controllers/apiControllers.js",
+    "backend/src/middleware/rateLimit.js",
+    "backend/src/server.js",
+    "backend/test/helpers/testEnv.js",
+    "database/migrations/009_locales_multitienda.sql",
+    "server.mjs"
+  ],
+  "runtime": {
+    "platform": "linux/arm64",
+    "node": "24.23.0",
+    "uid": 1000,
+    "frontend_image": "sha256:27cd627ba356a94c5edda92dccbc87d9d6b1d80b75da453ac5e5b93a2570fc7f",
+    "backend_image": "sha256:8185272ae8c16d9d6acb9e5c6d57e450bcb3537429c545214a48e5d4fb7a7462",
+    "health": "frontend/backend/mysql healthy",
+    "local_url": "http://localhost:3300"
+  },
+  "executed_checks": [
+    {
+      "command": "docker compose -f compose.stage6.yaml build",
+      "status": "passed",
+      "details": "Production frontend Webpack/TypeScript build and backend npm ci completed on ARM64."
+    },
+    {
+      "command": "docker compose -f compose.stage6.yaml run --rm --no-deps regression",
+      "status": "passed",
+      "tests": 55,
+      "failed": 0,
+      "skipped": 0,
+      "details": "Selected security, users, company, biometric, section summary, shared cloud limiter and Fog/Serverless pipeline tests. Real disposable MySQL; simulated queue boundary."
+    },
+    {
+      "command": "node --test serverless/ingestion/test/handler.test.js fog/test/sync.test.js fog/test/heartbeat.test.js",
+      "status": "passed",
+      "tests": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "docker compose -f compose.stage6.yaml run --rm --no-deps smoke",
+      "status": "passed",
+      "details": "Production HTML, liveness/readiness, MySQL, JWT login and protected APIs, dashboard/monitoring APIs, CORS, authenticated legacy ingestion rejection with INGESTION_DISABLED."
+    },
+    {
+      "command": "docker compose -f compose.stage6.yaml run --rm --no-deps proxy-check",
+      "status": "passed",
+      "details": "Path/query, bearer token, cookies in both directions, trusted HTTPS and client IP, untrusted forwarding rejection, frontend SIGTERM exit 0."
+    },
+    {
+      "command": "node deploy/stage6/lifecycle.mjs",
+      "status": "passed",
+      "details": "Frontend and backend SIGTERM exit 0, recovery, JWT reuse and shared throttling persistence across container restart."
+    },
+    {
+      "command": "docker pause hr-stage6-mysql-1; readiness probe; docker unpause hr-stage6-mysql-1",
+      "status": "passed",
+      "details": "/api/ready returned 503 while isolated MySQL was paused, then recovered after unpause."
+    },
+    {
+      "command": "docker compose -f compose.stage6.yaml run --rm --no-deps init (twice)",
+      "status": "passed",
+      "details": "First bootstrap creates synthetic data; second run preserves it."
+    },
+    {
+      "command": "docker compose -f compose.stage6.yaml config --quiet",
+      "status": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "status": "passed"
+    }
+  ],
+  "resolved_findings": [
+    "Migration 009 assumed an absent optional legacy table on clean databases.",
+    "Test migration safety guard matched English comments.",
+    "Known public short JWT secret returned the wrong validation diagnostic.",
+    "Shared cloud login throttling now uses MySQL instead of task memory."
+  ],
+  "limitations": [
+    "Browser host unavailable: no visual UI walkthrough or screenshot validation. Monitoring endpoints and frontend HTML were tested.",
+    "No live AWS, ALB, certificate, RDS TLS, ECS scaling or cutover validation in this local-only block."
+  ],
+  "deployment_prerequisite": "Migration 014_login_rate_limits.sql must be applied through a separately authorized database rollout before using the cloud backend image. Not executed against production.",
+  "unchanged_external_state": {
+    "aws_writes": false,
+    "terraform_modified": false,
+    "git_write_operations": false,
+    "production_data_used": false,
+    "existing_fog_containers": "hr-fog-cloud-cusco, hr-fog-cloud-lima and hr-fog-cloud-arequipa remained running; no mutations issued."
+  }
+}

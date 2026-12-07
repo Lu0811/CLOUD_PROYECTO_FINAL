@@ -24,3 +24,8 @@ backups/
 
 # Registros de error que escribe la librería zkteco-js
 *.err.log
+
+# Local Python deployment cache and packaged releases
+__pycache__/
+*.pyc
+backend-*.tar.gz

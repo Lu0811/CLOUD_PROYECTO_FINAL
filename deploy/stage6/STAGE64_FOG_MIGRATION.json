@@ -1,0 +1,35 @@
+{
+  "arequipa": {
+    "before": {
+      "count": 100,
+      "idsHash": "8f4dab1cdd5fde43f9b058315f59decac1358842168a53e168d82ed0f91ab096"
+    },
+    "volume": "hr-fog-stage54c-arequipa-data",
+    "after": {
+      "count": 100,
+      "idsHash": "8f4dab1cdd5fde43f9b058315f59decac1358842168a53e168d82ed0f91ab096"
+    }
+  },
+  "lima": {
+    "before": {
+      "count": 200,
+      "idsHash": "34247dfa3559ac2cda6138a0c678f93c055b20ccf7d65167d00f3f79120efa61"
+    },
+    "volume": "hr-fog-stage54c-lima-data",
+    "after": {
+      "count": 200,
+      "idsHash": "34247dfa3559ac2cda6138a0c678f93c055b20ccf7d65167d00f3f79120efa61"
+    }
+  },
+  "cusco": {
+    "before": {
+      "count": 100,
+      "idsHash": "876857baaf07af747457777fe1babf2f3abf7b73afdf4d509e314090491bb1a6"
+    },
+    "volume": "hr-fog-stage54c-cusco-data",
+    "after": {
+      "count": 100,
+      "idsHash": "876857baaf07af747457777fe1babf2f3abf7b73afdf4d509e314090491bb1a6"
+    }
+  }
+}

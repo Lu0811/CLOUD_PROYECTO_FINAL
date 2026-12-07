@@ -33,9 +33,12 @@ SET @sql = IF(@col_exists = 0,
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 -- Columna local_id en dispositivos_vinculados (cada reloj pertenece a un local)
+-- The biometrico_dispositivo table replaces this optional legacy table in newer installations.
+SET @table_exists = (SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'dispositivos_vinculados');
 SET @col_exists = (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'dispositivos_vinculados' AND COLUMN_NAME = 'local_id');
-SET @sql = IF(@col_exists = 0,
+SET @sql = IF(@table_exists > 0 AND @col_exists = 0,
   'ALTER TABLE dispositivos_vinculados ADD COLUMN local_id INT NULL, ADD INDEX idx_dispositivos_local (local_id)',
   'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
