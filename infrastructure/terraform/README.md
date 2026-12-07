@@ -1,7 +1,10 @@
 # Terraform Infrastructure
 
-Current physical integration changes are implemented but unvalidated and disabled
-by default. See [Physical Fog Integration](../../fog/docs/physical-integration.md) for the unified
+Current deployment status: [consolidated Physical Fog evidence](../../deploy/physical/README.md).
+Lambda/IAM and ECS deployed; physical flags remain off. Real hardware and physical
+ADMS-to-RDS acceptance are pending. Earlier stage notes below are historical.
+
+Physical integration is deployed with physical activation disabled. See [Physical Fog Integration](../../fog/docs/physical-integration.md) for the unified
 pipeline, authorization, technical receipts and future validation/activation.
 The historical stage notes below retain their original validation scope.
 

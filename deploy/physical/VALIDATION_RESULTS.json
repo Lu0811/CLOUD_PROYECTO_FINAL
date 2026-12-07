@@ -10,28 +10,24 @@
   ],
   "tests": [
     {
-      "log": "/private/tmp/hr-physical-validation/focused.log",
       "scope": "Fog physical HTTP/SQLite, affected contracts/storage/simulator/sync/CLI, ingestion and consumer units",
       "tests": 50,
       "pass": 50,
       "fail": 0
     },
     {
-      "log": "/private/tmp/hr-physical-validation/mysql-physical-http.log",
       "scope": "AdmsDevice HTTP -> durable SQLite/outbox -> ingestion -> emulated queue -> consumer -> isolated MySQL",
       "tests": 1,
       "pass": 1,
       "fail": 0
     },
     {
-      "log": "/private/tmp/hr-physical-validation/mysql-synthetic.log",
       "scope": "Existing synthetic consumer transactions/idempotency/replay regression",
       "tests": 1,
       "pass": 1,
       "fail": 0
     },
     {
-      "log": "/private/tmp/hr-physical-validation/mysql-reconciliation.log",
       "scope": "Existing reconciliation and DLQ archival regression",
       "tests": 1,
       "pass": 1,
@@ -44,8 +40,7 @@
     "command": "NEXT_TELEMETRY_DISABLED=1 npm run build",
     "executions": 1,
     "exitCode": 0,
-    "typescript": "passed",
-    "log": "/private/tmp/hr-physical-validation/frontend-build.log"
+    "typescript": "passed"
   },
   "lambdaArtifacts": {
     "ingestion": {
@@ -89,7 +84,6 @@
     "planExitCode": 2,
     "account": "267278679787",
     "region": "us-east-1",
-    "planPath": "/private/tmp/hr-physical-validation/physical-fog.tfplan",
     "sha256": "021a2d35bcea31c3dee0e795b73cc0fedf791405e2f00c6d0659f33c98d6f0d5",
     "create": 0,
     "update": 7,
@@ -194,6 +188,5 @@
     "Physical activation remains disabled; real SN/IP/token/registries must be configured before authorized activation",
     "Backend/frontend container images were not built/published; monitoring changes need the existing Stage 6 release process",
     "No apply/destroy, deployment, resource mutation or Git mutation performed"
-  ],
-  "evidenceDirectory": "/private/tmp/hr-physical-validation"
+  ]
 }

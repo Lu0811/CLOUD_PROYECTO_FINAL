@@ -1,0 +1,34 @@
+{
+  "backend": {
+    "image": "267278679787.dkr.ecr.us-east-1.amazonaws.com/hr-project-dev-backend@sha256:3337c49f8c3c9913b2166c86ef990ce9e0f162cc09dd85569aee222176ce4289",
+    "tag": "physical-fog-303e192-20261207t072751z",
+    "digest": "sha256:3337c49f8c3c9913b2166c86ef990ce9e0f162cc09dd85569aee222176ce4289",
+    "platform": "linux/arm64",
+    "scan": {
+      "status": "COMPLETE",
+      "severities": {
+        "HIGH": 3,
+        "MEDIUM": 6,
+        "LOW": 5
+      }
+    },
+    "rollbackDigest": "sha256:5a204ac59ca14eedafd873edf038997a960c7634425b694088e83a2abd53b94a",
+    "rollbackImageRetained": true
+  },
+  "frontend": {
+    "image": "267278679787.dkr.ecr.us-east-1.amazonaws.com/hr-project-dev-frontend@sha256:1eedfff28e5b47e455e294b91d386699094171401b36f5a4b0bd668b068e4dab",
+    "tag": "physical-fog-303e192-20261207t072751z",
+    "digest": "sha256:1eedfff28e5b47e455e294b91d386699094171401b36f5a4b0bd668b068e4dab",
+    "platform": "linux/arm64",
+    "scan": {
+      "status": "COMPLETE",
+      "severities": {
+        "HIGH": 3,
+        "MEDIUM": 6,
+        "LOW": 5
+      }
+    },
+    "rollbackDigest": "sha256:5d89a4b9162fdc5c901ae1dcdd112730796650e00a2f6ac631f206a517c3143d",
+    "rollbackImageRetained": true
+  }
+}

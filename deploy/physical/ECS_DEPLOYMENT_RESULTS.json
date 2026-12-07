@@ -1,0 +1,142 @@
+{
+  "deployedAtUtc": "2026-12-07T07:38:29.591948+00:00",
+  "account": "267278679787",
+  "region": "us-east-1",
+  "planSha256": "0bb95fa3c0e5ef5d6870f5adcbb3642184d045d9c74cb6c10ec028b69dc80e75",
+  "apply": {
+    "added": 2,
+    "changed": 2,
+    "destroyed": 2,
+    "exitCode": 0,
+    "scope": "Only task-definition revisions and ECS service references"
+  },
+  "ecs": {
+    "services": [
+      {
+        "name": "frontend",
+        "desired": 1,
+        "running": 1,
+        "pending": 0,
+        "rollout": "COMPLETED",
+        "tasks": [
+          {
+            "definition": "arn:aws:ecs:us-east-1:267278679787:task-definition/hr-project-dev-frontend:2",
+            "digest": "sha256:1eedfff28e5b47e455e294b91d386699094171401b36f5a4b0bd668b068e4dab",
+            "health": "HEALTHY",
+            "startupLogEvents": 2,
+            "startupErrors": 0
+          }
+        ]
+      },
+      {
+        "name": "backend",
+        "desired": 1,
+        "running": 1,
+        "pending": 0,
+        "rollout": "COMPLETED",
+        "tasks": [
+          {
+            "definition": "arn:aws:ecs:us-east-1:267278679787:task-definition/hr-project-dev-backend:2",
+            "digest": "sha256:3337c49f8c3c9913b2166c86ef990ce9e0f162cc09dd85569aee222176ce4289",
+            "health": "HEALTHY",
+            "startupLogEvents": 3,
+            "startupErrors": 0
+          }
+        ]
+      }
+    ],
+    "targets": [
+      {
+        "service": "backend",
+        "states": [
+          "healthy"
+        ]
+      },
+      {
+        "service": "frontend",
+        "states": [
+          "healthy"
+        ]
+      }
+    ],
+    "physicalFlags": {
+      "FOG_PHYSICAL_PROCESSING_ENABLED": "false",
+      "FOG_PHYSICAL_INGESTION_ENABLED": "false"
+    }
+  },
+  "cloudfront": {
+    "origin": "https://d2xle6jvstp7mp.cloudfront.net",
+    "checks": {
+      "/": 200,
+      "/healthz": 200,
+      "/api/health": 200,
+      "/api/ready": 200
+    },
+    "anonymousMonitoring": 401,
+    "nodes": [
+      {
+        "nodeId": "fog-arequipa",
+        "status": "online",
+        "stale": false,
+        "metrics": {
+          "events": 100,
+          "blocked": 0,
+          "pending": 0,
+          "accepted": 100,
+          "rejected": 0,
+          "queueAccepted": 100
+        }
+      },
+      {
+        "nodeId": "fog-lima",
+        "status": "online",
+        "stale": false,
+        "metrics": {
+          "events": 200,
+          "blocked": 0,
+          "pending": 0,
+          "accepted": 200,
+          "rejected": 0,
+          "queueAccepted": 200
+        }
+      },
+      {
+        "nodeId": "fog-cusco",
+        "status": "online",
+        "stale": false,
+        "metrics": {
+          "events": 100,
+          "blocked": 0,
+          "pending": 0,
+          "accepted": 100,
+          "rejected": 0,
+          "queueAccepted": 100
+        }
+      }
+    ],
+    "cloud": {
+      "events": 409,
+      "simulated": 408,
+      "processingPending": 0,
+      "processed": 408,
+      "failed": 0,
+      "deadLetter": 1,
+      "syntheticProcessed": 408,
+      "physicalPending": 0,
+      "physicalFailed": 0,
+      "physicalReceived": 0,
+      "physicalPendingReview": 0
+    },
+    "authenticatedMonitoring": 200
+  },
+  "rollbackImagesRetained": true,
+  "physicalActivation": false,
+  "snsChanged": false,
+  "additionalPlans": false,
+  "rebuildsOrTestsRepeated": false,
+  "pending": [
+    "Actual ZKTeco/firmware validation",
+    "Real SN/IP/token and device authorization configuration",
+    "Separately authorized physical processing/ADMS sync activation"
+  ]
+}

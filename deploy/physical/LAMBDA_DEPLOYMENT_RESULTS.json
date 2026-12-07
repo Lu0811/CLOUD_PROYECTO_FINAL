@@ -1,0 +1,103 @@
+{
+  "functions": [
+    {
+      "name": "hr-project-dev-fog-dlq",
+      "state": "Active",
+      "update": "Successful",
+      "codeHashMatches": true,
+      "flags": {},
+      "lastModified": "2026-12-07T07:19:09.000+0000"
+    },
+    {
+      "name": "hr-project-dev-fog-reconciliation",
+      "state": "Active",
+      "update": "Successful",
+      "codeHashMatches": true,
+      "flags": {
+        "FOG_PHYSICAL_PROCESSING_ENABLED": "false"
+      },
+      "lastModified": "2026-12-07T07:19:23.000+0000"
+    },
+    {
+      "name": "hr-project-dev-fog-consumer",
+      "state": "Active",
+      "update": "Successful",
+      "codeHashMatches": true,
+      "flags": {
+        "FOG_PHYSICAL_PROCESSING_ENABLED": "false"
+      },
+      "lastModified": "2026-12-07T07:19:30.000+0000"
+    },
+    {
+      "name": "hr-project-dev-fog-ingestion",
+      "state": "Active",
+      "update": "Successful",
+      "codeHashMatches": true,
+      "flags": {
+        "FOG_PHYSICAL_INGESTION_ENABLED": "false"
+      },
+      "lastModified": "2026-12-07T07:19:16.000+0000"
+    }
+  ],
+  "iam": [
+    {
+      "role": "hr-project-dev-fog-reconciliation",
+      "matchesPlan": true,
+      "fogAuthGetSecretValue": "allowed"
+    },
+    {
+      "role": "hr-project-dev-fog-consumer",
+      "matchesPlan": true,
+      "fogAuthGetSecretValue": "allowed"
+    }
+  ],
+  "endpoint": {
+    "state": "available",
+    "policyMatchesPlan": true
+  },
+  "mappings": [
+    {
+      "EventSourceArn": "arn:aws:sqs:us-east-1:267278679787:hr-project-dev-fog-ingestion",
+      "FunctionArn": "arn:aws:lambda:us-east-1:267278679787:function:hr-project-dev-fog-consumer",
+      "State": "Enabled"
+    },
+    {
+      "EventSourceArn": "arn:aws:sqs:us-east-1:267278679787:hr-project-dev-fog-dlq",
+      "FunctionArn": "arn:aws:lambda:us-east-1:267278679787:function:hr-project-dev-fog-dlq",
+      "State": "Enabled"
+    }
+  ],
+  "verifiedAtUtc": "2026-12-07T07:23:58.480837+00:00",
+  "appliedPlanSha256": "021a2d35bcea31c3dee0e795b73cc0fedf791405e2f00c6d0659f33c98d6f0d5",
+  "apply": {
+    "added": 0,
+    "changed": 7,
+    "destroyed": 0,
+    "exitCode": 0
+  },
+  "syntheticPipeline": {
+    "status": "passed_after_natural_retry",
+    "ingestionAccepted": true,
+    "queueStageAcknowledgment": true,
+    "consumerObserved": [
+      "initial EVENT_NOT_PROCESSED",
+      "processed",
+      "duplicate"
+    ],
+    "finalRdsProcessingConfirmed": true,
+    "publications": 2,
+    "syntheticUniqueEvents": 1,
+    "purgeOrRedrivePerformed": false,
+    "eventId": "evt-eef6f2068ee5f997103efa59a1a9cad73c046ab2e01fbe4fadf2e4b4e0afa0c6",
+    "ruleVersion": "synthetic-cloud-v1",
+    "centralEvents": 1,
+    "centralResults": 1,
+    "queueApproximateVisible": 0,
+    "queueApproximateNotVisible": 0,
+    "initialVerifierTimedOut": true,
+    "finalConfirmation": "Bounded read-only RDS query and logs after natural SQS visibility/retry interval",
+    "rootCauseOfInitialRetry": "Not established; no code or policy correction applied after deployment"
+  },
+  "ecrOrEcsDeployed": false,
+  "secretsManagerAccess": "IAM simulation allowed, endpoint policy matches, and actual consumer registry retrieval/processing succeeded on natural retry"
+}

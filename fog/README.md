@@ -1,7 +1,10 @@
 # Fog Computing — simulation and physical integration
 
-Physical integration is implemented but unvalidated and disabled for cloud use by
-default. See [Physical Fog Integration](docs/physical-integration.md) for its
+Current deployment status: [consolidated Physical Fog evidence](../deploy/physical/README.md).
+Lambda/IAM and ECS deployed; physical flags remain off. Real hardware and physical
+ADMS-to-RDS acceptance are pending. Earlier stage notes below are historical.
+
+Physical integration is deployed; physical activation remains disabled. See [Physical Fog Integration](docs/physical-integration.md) for its
 contract, durable ACKs, authorization, activation gates and pending verification.
 
 This independent package provides deterministic device simulation, preliminary local

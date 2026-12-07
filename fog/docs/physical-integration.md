@@ -1,12 +1,14 @@
 # Physical Fog Integration
 
-Validated locally with HTTP AdmsDevice emulation and disposable MySQL: 53 focused
-cases passed, frontend compiled once, Lambda ZIPs generated/inspected and Terraform
-validated. One final plan proposes seven in-place updates with physical flags off.
-See [validation evidence](../../deploy/physical/VALIDATION_RESULTS.json) for exact
-scope, artifact hashes and the protected saved plan path. **No hardware validation,
-cloud pipeline write, deployment or physical activation was performed.** Baseline
-Stage 1–6 evidence retains its original scope. Keep physical cloud switches false.
+Physical Fog Integration was deployed to Lambda/IAM and ECS/Fargate with physical
+processing/ingestion flags **false**. See the [consolidated deployment evidence](../../deploy/physical/README.md)
+for immutable image references, rollback, Terraform results and validation boundaries.
+53 local focused cases passed; AdmsDevice HTTP emulation used isolated MySQL.
+The AWS synthetic smoke confirmed one event/result in RDS after natural retry.
+CloudFront, ALB, ECS and the three simulated nodes passed deployment checks.
+**Real ZKTeco hardware and physical ADMS-to-RDS acceptance remain unvalidated.**
+No physical activation or labor calculation is claimed. Evidence is historical;
+no new checks were executed during documentation consolidation.
 
 ## One pipeline, two device profiles
 
@@ -207,18 +209,10 @@ activation without enabled processing, consumer mapping and general ingestion.
 Append `fog-sao-paulo` to the preserved `fog_monitored_node_ids` list and update the
 backend registry when activating. This dependency check cannot prove real validation.
 Review/apply only a fresh authorized plan, never a historical plan; no apply was run.
-For the next authorized Lambda/IAM deployment, verify that the recorded artifact
-hashes and saved plan still match the reviewed candidate, then use:
-
-```sh
-terraform -chdir=infrastructure/terraform apply /private/tmp/hr-physical-validation/physical-fog.tfplan
-```
-
-This command has NOT been executed. Keep physical flags off. If source/artifacts,
-configuration or infrastructure changed, regenerate a plan under the next deployment
-authorization instead of applying this saved one. Backend/frontend monitoring also
-requires the normal Stage 6 image release; this saved plan keeps existing image
-digests and does not publish those changes.
+The Lambda and ECS plans recorded in the consolidated evidence have already been
+applied and must not be reused. Future changes or rollback require a fresh reviewed
+Terraform plan. Use [immutable image/rollback references](../../deploy/physical/ROLLBACK_REFERENCES.json)
+instead of private tfvars or temporary execution artifacts.
 
 ## Firmware assumptions still unverified
 
