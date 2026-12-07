@@ -18,6 +18,7 @@ resource "aws_vpc_security_group_ingress_rule" "mysql_client" {
 }
 
 resource "aws_security_group" "app" {
+  count       = local.ec2_present ? 1 : 0
   name        = "${local.name_prefix}-app-sg"
   description = "No inbound access; administration and API access through SSM."
   vpc_id      = aws_vpc.main.id
@@ -25,7 +26,8 @@ resource "aws_security_group" "app" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "app_https" {
-  security_group_id = aws_security_group.app.id
+  count             = local.ec2_present ? 1 : 0
+  security_group_id = aws_security_group.app[0].id
   description       = "SSM, Secrets Manager, S3 and package repositories over TLS."
   cidr_ipv4         = "0.0.0.0/0"
   from_port         = 443
@@ -34,7 +36,8 @@ resource "aws_vpc_security_group_egress_rule" "app_https" {
 }
 
 resource "aws_vpc_security_group_egress_rule" "app_mysql" {
-  security_group_id            = aws_security_group.app.id
+  count                        = local.ec2_present ? 1 : 0
+  security_group_id            = aws_security_group.app[0].id
   referenced_security_group_id = aws_security_group.rds.id
   from_port                    = 3306
   to_port                      = 3306
@@ -42,9 +45,10 @@ resource "aws_vpc_security_group_egress_rule" "app_mysql" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "mysql_app" {
+  count                        = local.ec2_present ? 1 : 0
   security_group_id            = aws_security_group.rds.id
   description                  = "MySQL TLS from the EC2 application only."
-  referenced_security_group_id = aws_security_group.app.id
+  referenced_security_group_id = aws_security_group.app[0].id
   from_port                    = 3306
   to_port                      = 3306
   ip_protocol                  = "tcp"

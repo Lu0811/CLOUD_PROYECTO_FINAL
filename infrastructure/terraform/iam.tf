@@ -1,5 +1,6 @@
 resource "aws_iam_role" "app" {
-  name = "${local.name_prefix}-app"
+  count = local.ec2_present ? 1 : 0
+  name  = "${local.name_prefix}-app"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -11,13 +12,15 @@ resource "aws_iam_role" "app" {
 }
 
 resource "aws_iam_role_policy_attachment" "ssm" {
-  role       = aws_iam_role.app.name
+  count      = local.ec2_present ? 1 : 0
+  role       = aws_iam_role.app[0].name
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
 resource "aws_iam_role_policy" "backend" {
-  name = "backend-runtime"
-  role = aws_iam_role.app.id
+  count = local.ec2_present ? 1 : 0
+  name  = "backend-runtime"
+  role  = aws_iam_role.app[0].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -36,6 +39,7 @@ resource "aws_iam_role_policy" "backend" {
 }
 
 resource "aws_iam_instance_profile" "app" {
-  name = "${local.name_prefix}-app"
-  role = aws_iam_role.app.name
+  count = local.ec2_present ? 1 : 0
+  name  = "${local.name_prefix}-app"
+  role  = aws_iam_role.app[0].name
 }

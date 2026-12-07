@@ -1,0 +1,292 @@
+{
+  "stop_plan": {
+    "path": "/tmp/hr-stage64-stop.tfplan",
+    "sha256": "10d7322a94bd95fcf4cab71e3aa83df2192fdc34a73560dc4801154967dfa828",
+    "create": 1,
+    "change": 0,
+    "destroy": 0,
+    "action": "Terraform aws_ec2_instance_state stops existing EC2 only; disk, EIP, roles, SG and release artifacts retained.",
+    "applied": true,
+    "authorization": "Explicitly authorized by final user message and applied after checksum/scope verification"
+  },
+  "retire_plan": {
+    "path": "/tmp/hr-stage64-retire.tfplan",
+    "sha256": "89f1bbeac6136a50e0a950dd813739b522fde08fb25cf14444cb354542d4ee16",
+    "create": 0,
+    "change": 1,
+    "destroy": 15,
+    "action": "EC2 instance, EIP/association, exclusive SG rules, role/profile/policies; endpoint policy removes only EC2 principal.",
+    "applied": false,
+    "prerequisites": [
+      "Approve/test reversible stop and application independence first.",
+      "Before approving destruction, archive current AMI/root disk and installed release/configuration with an approved Terraform backup plan; current root delete_on_termination is true.",
+      "Keep private S3 release artifacts and capture reproducible release references before their existing 30-day lifecycle expires."
+    ],
+    "validity": "Historical preview only; stale after stop controller creation. Regenerate before any future authorization."
+  },
+  "preserved": [
+    "RDS instance, storage and shared credentials",
+    "VPC and subnets",
+    "ECS/Fargate, ALB, CloudFront",
+    "API Gateway, Lambda, SQS/DLQ, SNS, Scheduler and monitoring",
+    "Fog external SQLite volumes and mounted device credentials",
+    "S3 release bucket retained for rollback"
+  ],
+  "dependencies": {
+    "fog_telemetry": "Migrated to CloudFront HTTPS; all three nodes confirmed online.",
+    "event_ingestion": "Existing API Gateway pipeline unchanged.",
+    "administration_and_rds": "Stage 6 scripts use local AWS CLI identity, Secrets Manager and direct verified TLS to RDS; no SSM tunnel or instance role dependency. Developer source IP /32 must remain authorized.",
+    "ec2_ssm": "Only legacy EC2 administration uses the EC2 instance profile/SSM; no ECS runtime dependency.",
+    "rds_network": "ECS SG ingress remains; retirement removes only EC2 SG ingress. Existing RDS public /32 administration retained."
+  },
+  "rollback": {
+    "after_stop": [
+      "Persist ec2_retirement_phase=stopped in ignored local tfvars only after authorized stop apply.",
+      "Generate terraform plan -var=ec2_retirement_phase=resume, review state update stopped→running and obtain approval before apply.",
+      "Verify original EC2 HTTPS health, disk, release, TLS certificate renewal and RDS connection; EIP is retained.",
+      "Fog rollback if required: stop/remove only new hr-fog-cloud Compose containers (no volumes), rename the retained *-rollback-stage64 containers back, then start them sequentially. Requires EC2 available for old telemetry URL."
+    ],
+    "after_destroy": "Not equivalent to reversible start. Requires archived AMI/release, Terraform recreation, application deployment, HTTPS reissuance if EIP changes, and explicitly authorized traffic changes. Destruction is not recommended before backup and rollback rehearsal."
+  },
+  "costs": {
+    "currency": "USD",
+    "hours": 730,
+    "without_ec2_fixed": {
+      "fargate_two_minimum_tasks": 14.4175,
+      "internal_alb_base": 16.425,
+      "rds_t4g_micro": 11.68,
+      "rds_gp3_20gb": 2.3000000000000003,
+      "public_ipv4_two_tasks_and_rds": 10.950000000000001,
+      "existing_secrets_endpoint_one_az": 7.3,
+      "five_secrets_including_rds_managed": 2.0,
+      "sixteen_standard_alarms_budget": 1.6
+    },
+    "variable_scenario": {
+      "ecr_2gb": 0.2,
+      "logs_budget": 1.03,
+      "cloudfront_before_allowances": 0.97,
+      "other_stage5_requests_metrics_s3_budget": 3.8
+    },
+    "alb_lcu_01_to_1": {
+      "low": 0.584,
+      "high": 5.84
+    },
+    "without_ec2_total": {
+      "low": 73.26,
+      "high": 78.51
+    },
+    "removed_by_full_retirement": {
+      "ec2_t4g_small": 12.264,
+      "ec2_gp3_20gb": 1.6,
+      "ec2_elastic_ipv4": 3.65
+    },
+    "full_retirement_monthly_saving": 17.51,
+    "reversible_stop_monthly_saving_compute_only": 12.26,
+    "fixed_monthly_total": 66.67,
+    "stopped_ec2_total": {
+      "low": 78.51,
+      "high": 83.76
+    },
+    "assumptions": [
+      "Two Fargate tasks at minimum; scaling/deployment overlap adds variable costs.",
+      "RDS, VPC, Fog/Serverless and existing Secrets Manager endpoint retained.",
+      "Private S3 release bucket retained for rollback; storage/requests included in variable budget.",
+      "No new domain, NAT or paid endpoint; ALB internal has no billed public IPv4.",
+      "CloudFront allowances, credits, taxes and unpredictable transfer excluded from net billing estimate.",
+      "No EC2 retirement or stop applied."
+    ]
+  },
+  "acceptance_pending": [
+    "Definitive EC2 destruction remains unauthorized; any future retirement requires a fresh reviewed plan and backup/rollback decision.",
+    "Exhaustive scalability/resilience tests deferred to Stage 8, not claimed completed.",
+    "Previously documented security risks remain for Stage 7."
+  ],
+  "aws_stop_or_destroy_executed": false,
+  "status": "Stage 6 closed under simplified acceptance: EC2 stopped as temporary backup; exhaustive scaling/resilience deferred to Stage 8",
+  "completed": {
+    "load_processes_active": false,
+    "synthetic_fixtures_cleaned": true,
+    "fog": {
+      "arequipa": {
+        "running": true,
+        "storage": {
+          "events": 100,
+          "outbox": 100,
+          "pending": 0,
+          "retrying": 0,
+          "accepted": 100,
+          "due": 0
+        },
+        "delivery": {
+          "active": 0,
+          "blocked": 0,
+          "rejected": 0,
+          "leased": 0
+        },
+        "telemetry": "https://d2xle6jvstp7mp.cloudfront.net/api/fog/v1/heartbeat",
+        "volume": "hr-fog-stage54c-arequipa-data"
+      },
+      "lima": {
+        "running": true,
+        "storage": {
+          "events": 200,
+          "outbox": 200,
+          "pending": 0,
+          "retrying": 0,
+          "accepted": 200,
+          "due": 0
+        },
+        "delivery": {
+          "active": 0,
+          "blocked": 0,
+          "rejected": 0,
+          "leased": 0
+        },
+        "telemetry": "https://d2xle6jvstp7mp.cloudfront.net/api/fog/v1/heartbeat",
+        "volume": "hr-fog-stage54c-lima-data"
+      },
+      "cusco": {
+        "running": true,
+        "storage": {
+          "events": 100,
+          "outbox": 100,
+          "pending": 0,
+          "retrying": 0,
+          "accepted": 100,
+          "due": 0
+        },
+        "delivery": {
+          "active": 0,
+          "blocked": 0,
+          "rejected": 0,
+          "leased": 0
+        },
+        "telemetry": "https://d2xle6jvstp7mp.cloudfront.net/api/fog/v1/heartbeat",
+        "volume": "hr-fog-stage54c-cusco-data"
+      }
+    },
+    "fog_dashboard": {
+      "verifiedAt": "2026-12-07T02:33:29.713Z",
+      "origin": "https://d2xle6jvstp7mp.cloudfront.net",
+      "nodes": [
+        {
+          "node": "fog-arequipa",
+          "status": "online",
+          "ageMs": 9496,
+          "metricsAgeMs": 9964
+        },
+        {
+          "node": "fog-lima",
+          "status": "online",
+          "ageMs": 9530,
+          "metricsAgeMs": 9961
+        },
+        {
+          "node": "fog-cusco",
+          "status": "online",
+          "ageMs": 9480,
+          "metricsAgeMs": 9959
+        }
+      ]
+    },
+    "pipeline_latest": {
+      "eventId": "evt-65a00bea235b8a2df007a5160dfa5f6d876d5af04a22627fd8563eaa006bdbc0",
+      "duplicateMessageId": "5d0b5202-b3dc-43a0-b6b7-2734676af634",
+      "sqliteAccepted": 1,
+      "pending": 0,
+      "synthetic": true,
+      "processedResults": 1,
+      "duplicateObserved": true,
+      "existingFogDatabaseUntouched": true
+    },
+    "ecs_snapshot_without_waiting": [
+      {
+        "Name": "frontend",
+        "Desired": 1,
+        "Running": 1,
+        "Pending": 0
+      },
+      {
+        "Name": "backend",
+        "Desired": 1,
+        "Running": 1,
+        "Pending": 0
+      }
+    ],
+    "ec2": [
+      {
+        "Id": "i-0f32b2fd9b6685fe7",
+        "State": "running"
+      }
+    ],
+    "terraform_running_actions": 0,
+    "terraform_stop_actions": {
+      "create": 1,
+      "update": 0,
+      "delete": 0
+    },
+    "fmt": "passed",
+    "validate": "passed",
+    "diff_check": "passed"
+  },
+  "stage8_deferred": [
+    "Frontend automatic scale-out not demonstrated at original bounded load; extension revoked before execution.",
+    "Full automatic scale-in observation cancelled; AWS policy remains enabled.",
+    "Task replacement/recovery tests revoked before any StopTask."
+  ],
+  "closedAt": "2026-12-07T02:39:03.091335+00:00",
+  "closure": {
+    "ec2_state": "stopped",
+    "terraform_apply": {
+      "create_state_controller": 1,
+      "update": 0,
+      "destroy": 0
+    },
+    "frontend_http": 200,
+    "backend_readiness_http": 200,
+    "fog": {
+      "verifiedAt": "2026-12-07T02:38:29.189Z",
+      "origin": "https://d2xle6jvstp7mp.cloudfront.net",
+      "nodes": [
+        {
+          "node": "fog-arequipa",
+          "status": "online",
+          "ageMs": 4877,
+          "metricsAgeMs": 5344
+        },
+        {
+          "node": "fog-lima",
+          "status": "online",
+          "ageMs": 4923,
+          "metricsAgeMs": 5348
+        },
+        {
+          "node": "fog-cusco",
+          "status": "online",
+          "ageMs": 4888,
+          "metricsAgeMs": 5345
+        }
+      ]
+    },
+    "pipeline": {
+      "eventId": "evt-2fe6e5e71a5d678e37ffee68b02cc2abc95474f3e823c8684c29d3e4e60c5879",
+      "duplicateMessageId": "83f1d6c0-510d-46fe-85b2-98a62e4792d1",
+      "sqliteAccepted": 1,
+      "pending": 0,
+      "synthetic": true,
+      "processedResults": 1,
+      "duplicateObserved": true,
+      "existingFogDatabaseUntouched": true
+    },
+    "terraform_final_plan": "No changes",
+    "rollback_needed": false,
+    "rollback_phase": "resume",
+    "disk_eip_roles_retained": true,
+    "load_or_replacement_tests_executed_this_step": false,
+    "monthly_cost_estimate_usd": {
+      "low": 78.51,
+      "high": 83.76
+    },
+    "monthly_compute_saving_usd": 12.26
+  }
+}

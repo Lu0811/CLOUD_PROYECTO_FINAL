@@ -178,7 +178,8 @@ resource "aws_cloudwatch_metric_alarm" "fog_signal" {
 output "fog_alert_topic_arn" { value = aws_sns_topic.fog_alerts.arn }
 
 resource "aws_iam_role_policy" "fog_backend_queue_metrics" {
-  role   = aws_iam_role.app.id
+  count  = local.ec2_present ? 1 : 0
+  role   = aws_iam_role.app[0].id
   policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Action = "sqs:GetQueueAttributes", Resource = [aws_sqs_queue.fog_ingestion.arn, aws_sqs_queue.fog_dlq.arn] }] })
 
 }

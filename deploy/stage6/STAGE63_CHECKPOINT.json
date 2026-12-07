@@ -1,6 +1,6 @@
 {
   "stage": "6.3",
-  "checkpoint": "Stage 6.3 active deployment and focused cloud integration validated; Stage 6.4 not started",
+  "checkpoint": "Stage 6 closed: CloudFront/Fargate operational, three local Fog nodes online, Serverless pipeline verified with EC2 stopped as temporary backup",
   "plan_path": "/tmp/hr-stage63-ecr.tfplan",
   "plan_sha256": "ef546ca9249de31a81d0fae326e729ea12a0cde940670605e002ea6e3992bda6",
   "terraform_version": "1.16.4",
@@ -41,7 +41,7 @@
   "validate": "passed",
   "apply_executed": true,
   "terraform_coverage": "Existing Stage 5 API Gateway, Lambda, SQS/DLQ, SNS, Scheduler, IAM, logs/alarms and networking are present in existing state and configuration. Stage 6 resources declared in containers.tf; this phase creates only ECR.",
-  "pending": "No further deployment action authorized or performed; Stage 6.4 remains separate.",
+  "pending": "Definitive EC2 destruction not authorized. Security follow-up Stage 7 and exhaustive validation Stage 8 deferred; neither started.",
   "images_preparation": {
     "tag": "stage6-054627f89ca0-20261207t005825z",
     "platform": "linux/arm64",
@@ -447,5 +447,10 @@
       "Manual browser UI check and Stage 6.4 recovery/load/cutover validations not performed.",
       "Auto Scaling may increase tasks and costs; no intensive scaling test executed."
     ]
-  }
+  },
+  "stage64_evidence": [
+    "deploy/stage6/STAGE64_RESULTS.json",
+    "deploy/stage6/STAGE64_CUTOVER.json"
+  ],
+  "closure_evidence": "deploy/stage6/STAGE64_CUTOVER.json"
 }

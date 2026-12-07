@@ -1,0 +1,136 @@
+{
+  "name": "hr-fog-cloud",
+  "services": {
+    "arequipa": {
+      "image": "hr-fog:stage54c-queue-metrics",
+      "container_name": "hr-fog-cloud-arequipa",
+      "command": [
+        "serve"
+      ],
+      "environment": {
+        "FOG_NODE_ID": "fog-arequipa",
+        "FOG_BRANCH_ID": "arequipa",
+        "FOG_DEVICE_ID": "sim-arequipa",
+        "FOG_SYNC_ENABLED": "true",
+        "FOG_SYNC_URL": "https://09bs4oo0dd.execute-api.us-east-1.amazonaws.com/api/fog/v1/events/batch",
+        "FOG_TELEMETRY_URL": "https://d2xle6jvstp7mp.cloudfront.net/api/fog/v1/heartbeat",
+        "FOG_SYNC_TOKEN_FILE": "/run/secrets/node.token",
+        "FOG_SYNC_MAX_ATTEMPTS": "100",
+        "FOG_DB_PATH": "/data/events.sqlite",
+        "FOG_HEARTBEAT_INTERVAL_MS": "30000"
+      },
+      "volumes": [
+        "arequipa:/data",
+        "./secrets/stage54b/arequipa/node.token:/run/secrets/node.token:ro"
+      ],
+      "network_mode": "bridge",
+      "init": true,
+      "restart": "unless-stopped",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=16m"
+      ],
+      "mem_limit": "256m",
+      "cpus": 1,
+      "pids_limit": 128
+    },
+    "lima": {
+      "image": "hr-fog:stage54c-queue-metrics",
+      "container_name": "hr-fog-cloud-lima",
+      "command": [
+        "serve"
+      ],
+      "environment": {
+        "FOG_NODE_ID": "fog-lima",
+        "FOG_BRANCH_ID": "lima",
+        "FOG_DEVICE_ID": "sim-lima",
+        "FOG_SYNC_ENABLED": "true",
+        "FOG_SYNC_URL": "https://09bs4oo0dd.execute-api.us-east-1.amazonaws.com/api/fog/v1/events/batch",
+        "FOG_TELEMETRY_URL": "https://d2xle6jvstp7mp.cloudfront.net/api/fog/v1/heartbeat",
+        "FOG_SYNC_TOKEN_FILE": "/run/secrets/node.token",
+        "FOG_SYNC_MAX_ATTEMPTS": "100",
+        "FOG_DB_PATH": "/data/events.sqlite",
+        "FOG_HEARTBEAT_INTERVAL_MS": "30000"
+      },
+      "volumes": [
+        "lima:/data",
+        "./secrets/stage54b/lima/node.token:/run/secrets/node.token:ro"
+      ],
+      "network_mode": "bridge",
+      "init": true,
+      "restart": "unless-stopped",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=16m"
+      ],
+      "mem_limit": "256m",
+      "cpus": 1,
+      "pids_limit": 128
+    },
+    "cusco": {
+      "image": "hr-fog:stage54c-queue-metrics",
+      "container_name": "hr-fog-cloud-cusco",
+      "command": [
+        "serve"
+      ],
+      "environment": {
+        "FOG_NODE_ID": "fog-cusco",
+        "FOG_BRANCH_ID": "cusco",
+        "FOG_DEVICE_ID": "sim-cusco",
+        "FOG_SYNC_ENABLED": "true",
+        "FOG_SYNC_URL": "https://09bs4oo0dd.execute-api.us-east-1.amazonaws.com/api/fog/v1/events/batch",
+        "FOG_TELEMETRY_URL": "https://d2xle6jvstp7mp.cloudfront.net/api/fog/v1/heartbeat",
+        "FOG_SYNC_TOKEN_FILE": "/run/secrets/node.token",
+        "FOG_DB_PATH": "/data/events.sqlite",
+        "FOG_HEARTBEAT_INTERVAL_MS": "30000",
+        "FOG_SYNC_MAX_ATTEMPTS": "100"
+      },
+      "volumes": [
+        "cusco:/data",
+        "./secrets/stage54b/cusco/node.token:/run/secrets/node.token:ro"
+      ],
+      "network_mode": "bridge",
+      "init": true,
+      "restart": "unless-stopped",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp:rw,nosuid,nodev,size=16m"
+      ],
+      "mem_limit": "256m",
+      "cpus": 1,
+      "pids_limit": 128
+    }
+  },
+  "volumes": {
+    "arequipa": {
+      "external": true,
+      "name": "hr-fog-stage54c-arequipa-data"
+    },
+    "lima": {
+      "external": true,
+      "name": "hr-fog-stage54c-lima-data"
+    },
+    "cusco": {
+      "external": true,
+      "name": "hr-fog-stage54c-cusco-data"
+    }
+  }
+}
