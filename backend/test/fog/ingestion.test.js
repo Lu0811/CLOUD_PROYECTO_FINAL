@@ -106,7 +106,7 @@ test('identical retry, stable source alias and concurrent submissions yield one 
 
 test('conflicting IDs are permanent and a batch can contain accepted, duplicate and rejected results', async () => {
   await call(batch([records[0]]))
-  const conflict = toSubmission({ ...records[0].event, payload: { changed: true } })
+  const conflict = toSubmission({ ...records[0].event, payload: { ...records[0].event.payload, changed: true } })
   assert.equal((await call(batch([conflict]))).body.results[0].retryable, false)
   const bad = { ...records[2], event: { ...records[2].event, workerId: '' } }
   const r = await call(batch([records[0], records[1], bad]))

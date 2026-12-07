@@ -26,3 +26,9 @@ rds_deletion_protection = true
 
 # Choose a new unique name before any future, explicitly approved deletion.
 rds_final_snapshot_identifier = "hr-project-dev-db-final"
+
+# Physical integration: keep off until separate validation/activation approval.
+fog_physical_processing_enabled = false
+fog_physical_ingestion_enabled  = false
+# Preserve the existing list and append the physical node upon activation:
+# fog_monitored_node_ids = ["fog-arequipa", "fog-lima", "fog-cusco", "fog-sao-paulo"]

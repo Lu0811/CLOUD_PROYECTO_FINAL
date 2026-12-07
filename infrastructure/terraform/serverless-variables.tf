@@ -28,3 +28,19 @@ variable "fog_ingestion_enabled" {
   default     = false
   description = "Keep queue ingestion disabled until database, secrets and consumer readiness are confirmed."
 }
+
+# Physical activation is separate from the validated synthetic pipeline.
+variable "fog_physical_processing_enabled" {
+  type        = bool
+  default     = false
+  description = "Enable physical-receipt-v1 only after authorized validation. Does not calculate attendance."
+}
+variable "fog_physical_ingestion_enabled" {
+  type        = bool
+  default     = false
+  description = "Enable physical ingress only after the consumer has been deployed and validated."
+  validation {
+    condition     = !var.fog_physical_ingestion_enabled || (var.fog_physical_processing_enabled && var.fog_consumer_enabled && var.fog_ingestion_enabled)
+    error_message = "Physical ingress requires enabled physical processing, consumer mapping and ingestion."
+  }
+}

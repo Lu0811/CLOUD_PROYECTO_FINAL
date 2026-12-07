@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { SyncTransportError } from './http-adapter.js'
 
-export function loadSyncConfig(env) {
+export function loadSyncConfig(env, { physical = false } = {}) {
   if (!['true', 'false', undefined].includes(env.FOG_SYNC_ENABLED)) throw new TypeError('Invalid synchronization toggle')
   if (env.FOG_SYNC_ENABLED !== 'true') return { enabled: false }
   const endpoint = new URL(env.FOG_SYNC_URL)
@@ -18,6 +18,7 @@ export function loadSyncConfig(env) {
     heartbeatIntervalMs: number('FOG_HEARTBEAT_INTERVAL_MS', 30000, 1000, 3600000),
     batchSize: number('FOG_SYNC_BATCH_SIZE', 50, 1, 100), pollIntervalMs: number('FOG_SYNC_INTERVAL_MS', 1000, 100, 3600000),
     timeoutMs: number('FOG_SYNC_TIMEOUT_MS', 10000, 10, 300000), retry: {
+      unlimitedTransient: physical,
       baseMs: number('FOG_SYNC_RETRY_BASE_MS', 1000, 1, 86400000),
       maxMs: number('FOG_SYNC_RETRY_MAX_MS', 60000, 1, 86400000),
       maxAttempts: number('FOG_SYNC_MAX_ATTEMPTS', 20, 1, 100000)

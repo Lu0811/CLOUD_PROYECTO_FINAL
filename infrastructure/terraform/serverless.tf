@@ -50,9 +50,10 @@ resource "aws_lambda_function" "fog_ingestion" {
   timeout          = 28
   environment {
     variables = {
-      FOG_INGESTION_ENABLED = tostring(var.fog_ingestion_enabled)
-      FOG_AUTH_SECRET_ARN   = aws_secretsmanager_secret.fog_auth.arn
-      INGESTION_QUEUE_URL   = aws_sqs_queue.fog_ingestion.url
+      FOG_INGESTION_ENABLED          = tostring(var.fog_ingestion_enabled)
+      FOG_PHYSICAL_INGESTION_ENABLED = tostring(var.fog_physical_ingestion_enabled)
+      FOG_AUTH_SECRET_ARN            = aws_secretsmanager_secret.fog_auth.arn
+      INGESTION_QUEUE_URL            = aws_sqs_queue.fog_ingestion.url
     }
   }
   depends_on = [aws_iam_role_policy.fog_ingestion]

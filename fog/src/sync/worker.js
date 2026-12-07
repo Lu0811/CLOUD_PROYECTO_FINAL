@@ -8,6 +8,7 @@ export class SyncWorker {
     this.store = store; this.transport = transport; this.batchSize = batchSize
     this.leaseMs = timeoutMs + 5000
     this.retry = { baseMs: 1000, maxMs: 60000, maxAttempts: 20, ...retry }
+    if (this.retry.unlimitedTransient !== undefined && typeof this.retry.unlimitedTransient !== 'boolean') throw new TypeError('Invalid transient retry policy')
     for (const key of ['baseMs', 'maxMs', 'maxAttempts']) if (!Number.isSafeInteger(this.retry[key]) || this.retry[key] < 1) throw new RangeError('Invalid retry settings')
     if (this.retry.baseMs > this.retry.maxMs) throw new RangeError('Retry base exceeds maximum')
     this.clock = clock; this.random = random; this.logger = logger
@@ -29,7 +30,7 @@ export class SyncWorker {
         this.store.holdEvent(id, { owner, state, code }); counters[state]++; return
       }
       const attempt = this.store.getDelivery(id).retryCount + 1
-      if (attempt >= this.retry.maxAttempts) {
+      if (!this.retry.unlimitedTransient && attempt >= this.retry.maxAttempts) {
         this.store.holdEvent(id, { owner, state: 'blocked', code: 'RETRY_LIMIT_REACHED', cause: code }); counters.blocked++; return
       }
       const cap = Math.min(this.retry.maxMs, this.retry.baseMs * 2 ** Math.min(attempt - 1, 30))
@@ -58,7 +59,7 @@ export class SyncWorker {
           try { this.store.acknowledge(id, result.receipt, { owner }); counters.accepted++ }
           catch (error) { if (error.code === 'LEASE_LOST') throw error; retry(record, 'INVALID_RECEIPT') }
         } else if (result.status === 'rejected' && result.retryable === false) {
-          retry(record, /^[A-Z0-9_]{1,80}$/.test(result.code) ? result.code : 'PERMANENT_REJECTION', { retryable: false })
+          retry(record, /^[A-Z0-9_]{1,80}$/.test(result.code) ? result.code : 'PERMANENT_REJECTION', { retryable: false, blocked: result.blocked === true })
         } else if (result.status === 'retry' && result.retryable === true) retry(record, 'INGESTION_UNAVAILABLE')
         else retry(record, 'INVALID_RESPONSE')
       })

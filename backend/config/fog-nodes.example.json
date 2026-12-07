@@ -4,6 +4,19 @@
     "nodeId": "fog-arequipa",
     "branchId": "arequipa",
     "deviceIds": ["sim-arequipa"],
+    "devicePolicies": [
+      { "deviceId": "sim-arequipa", "origin": "simulated", "timezone": "America/Lima" }
+    ],
+    "tokenHashes": ["<SHA256_OF_FULL_KEY_ID_DOT_SECRET>"]
+  },
+  {
+    "keyId": "sao_paulo",
+    "nodeId": "fog-sao-paulo",
+    "branchId": "sao-paulo",
+    "deviceIds": ["zkteco-sp-01"],
+    "devicePolicies": [
+      { "deviceId": "zkteco-sp-01", "origin": "physical", "serialNumber": "REPLACE_WITH_REAL_SN", "timezone": "America/Sao_Paulo" }
+    ],
     "tokenHashes": ["<SHA256_OF_FULL_KEY_ID_DOT_SECRET>"]
   }
 ]

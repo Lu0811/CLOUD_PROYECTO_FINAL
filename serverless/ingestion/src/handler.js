@@ -1,7 +1,7 @@
 import { createNodeAuthenticator } from '../../../backend/src/fog/node-auth.js'
 import { FogIngestionService } from '../../../backend/src/fog/ingestion-service.js'
 import { MAX_BODY_BYTES } from '../../../fog/src/contracts/ingestion.js'
-export function createHandler({ loadRegistry, publish, clock = () => new Date().toISOString(), enabled = () => true, logger = () => {} }) {
+export function createHandler({ loadRegistry, publish, clock = () => new Date().toISOString(), enabled = () => true, physicalEnabled = () => false, logger = () => {} }) {
   const reply = (statusCode, body) => ({ statusCode, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify(body) })
   return async (request, context = {}) => {
     if (request.version !== '2.0' || request.requestContext?.http?.method !== 'POST' || request.rawPath !== '/api/fog/v1/events/batch') return reply(404, { code: 'NOT_FOUND' })
@@ -26,7 +26,7 @@ export function createHandler({ loadRegistry, publish, clock = () => new Date().
       return { eventId: record.envelope.eventId, receiptId: result.MessageId, acceptedAt: clock(), acceptanceStage: 'queue' }
     } }
     try {
-      const result = await new FogIngestionService({ repository }).ingestBatch(batch, actor)
+      const result = await new FogIngestionService({ repository, physicalEnabled: physicalEnabled() }).ingestBatch(batch, actor)
       logger({ event: 'ingestion_completed', accepted: result.results.filter(r => r.receipt).length, total: result.results.length })
       return reply(200, result)
     } catch (error) { return reply(error.status || 503, { code: error.status ? error.code : 'INGESTION_UNAVAILABLE', retryable: !error.status }) }

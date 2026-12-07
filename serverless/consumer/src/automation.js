@@ -4,21 +4,32 @@ import { MysqlFogRepository } from '../../../backend/src/fog/mysql-repository.js
 import { processEvent } from './processing.js'
 const hash = value => createHash('sha256').update(value).digest('hex')
 const parse = value => typeof value === 'string' ? JSON.parse(value) : value
-export async function reconcile({ pool, runId, limit = 50, nodeIds = [], freshnessMs = 90000, logger = () => {}, remaining = () => 30000 }) {
+export async function reconcile({ pool, runId, limit = 50, nodeIds = [], freshnessMs = 90000, authorizeEvent, physicalEnabled = false, logger = () => {}, remaining = () => 30000 }) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || nodeIds.length > 100) throw Error('INVALID_CONFIGURATION')
   const summary = { selected:0, processed:0, failed:0, inconsistent:0, staleNodes:0 }
   try {
-    // Composite migration-013 index bounds eligible synthetic work.
-    const [rows] = await pool.query("SELECT event_id,event_json,payload_hash,content_hash,local_result_json,simulated FROM fog_ingested_events WHERE processing_status='pending' AND simulated=1 ORDER BY ingested_at LIMIT ?",[limit])
-    const repo = new MysqlFogRepository({pool:{getConnection:async()=>{const c=await pool.getConnection();try{await c.query('SET SESSION innodb_lock_wait_timeout=2');return c}catch(error){c.release();throw error}}},processEvent})
-    for(const row of rows) {
-      if(remaining()<5000)break
-      if(!row.simulated)continue
-      summary.selected++
-      const result = await repo.accept(validateSubmission({event:parse(row.event_json),payloadHash:row.payload_hash,contentHash:row.content_hash,localResult:parse(row.local_result_json)}))
-      if(result.conflict)summary.inconsistent++
-      else if(result.processing?.status==='processed')summary.processed++
-      else summary.failed++
+    if (physicalEnabled && !authorizeEvent) throw Error('DEVICE_REGISTRY_REQUIRED')
+    const repo = new MysqlFogRepository({
+      pool:{getConnection:async()=>{const c=await pool.getConnection();try{await c.query('SET SESSION innodb_lock_wait_timeout=2');return c}catch(error){c.release();throw error}}},
+      authorizeEvent, processEvent: (c, id, record) => processEvent(c, id, record, { authorizeEvent, physicalEnabled })
+    })
+    // Preserve the entire synthetic budget first. A separate physical budget
+    // uses the same existing composite index; no queue/table or historical redrive.
+    summary.syntheticProcessed = 0
+    summary.physicalReceived = 0
+    for (const simulated of physicalEnabled ? [1, 0] : [1]) {
+      const [rows] = await pool.query("SELECT event_id,event_json,payload_hash,content_hash,local_result_json,simulated FROM fog_ingested_events WHERE processing_status='pending' AND simulated=? ORDER BY ingested_at LIMIT ?",[simulated,limit])
+      for (const row of rows) {
+        if(remaining()<5000)break
+        summary.selected++
+        const result = await repo.accept(validateSubmission({event:parse(row.event_json),payloadHash:row.payload_hash,contentHash:row.content_hash,localResult:parse(row.local_result_json)}))
+        if(result.conflict)summary.inconsistent++
+        else if(result.processing?.status==='processed') {
+          summary.processed++
+          if (simulated) summary.syntheticProcessed++
+          else summary.physicalReceived++
+        } else summary.failed++
+      }
     }
     const [inconsistent] = await pool.query("SELECT f.event_id FROM (SELECT event_id FROM fog_ingested_events WHERE processing_status='processed' ORDER BY ingested_at LIMIT ?) f LEFT JOIN fog_processing_results r ON r.event_id=f.event_id WHERE r.event_id IS NULL",[limit])
     summary.inconsistent += inconsistent.length

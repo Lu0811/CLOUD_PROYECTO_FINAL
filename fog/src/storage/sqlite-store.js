@@ -113,6 +113,16 @@ export class SqliteStore {
 
   /** localResult is an opaque preliminary result; never part of immutable source identity. */
   persistEvent(input, { localResult = null } = {}) {
+    return this.persistBatch([{ event: input, localResult }])[0]
+  }
+
+  /** All records, outbox rows and delivery controls commit or roll back together. */
+  persistBatch(records) {
+    if (!Array.isArray(records) || records.length < 1 || records.length > 1000) throw new RangeError('Invalid durable batch size')
+    return this.#transaction(() => records.map(({ event, localResult = null }) => this.#persistEvent(event, localResult)))
+  }
+
+  #persistEvent(input, localResult) {
     this.#assertOpen()
     const { envelope: e, payloadJson, payloadHash, contentHash } = normalizeEvent(input)
     if (e.nodeId !== this.#nodeId || e.branchId !== this.#branchId) {
@@ -120,26 +130,24 @@ export class SqliteStore {
     }
     const resultJson = localResult === null ? null : canonicalJson(localResult)
     const now = this.#now()
-    return this.#transaction(() => {
-      const byId = this.#db.prepare('SELECT * FROM events WHERE event_id = ?').get(e.eventId)
-      const bySource = this.#db.prepare('SELECT * FROM events WHERE node_id = ? AND device_id = ? AND source_id = ?')
-        .get(e.nodeId, e.deviceId, e.sourceId)
-      const existing = byId || bySource
-      if (existing) {
-        if (existing.content_hash !== contentHash) {
-          fail(byId ? 'EVENT_ID_CONFLICT' : 'SOURCE_ID_CONFLICT', 'Event identity already exists with different content')
-        }
-        return { inserted: false, deduplicatedBy: byId ? 'eventId' : 'sourceId', event: this.#readEvent(existing) }
+    const byId = this.#db.prepare('SELECT * FROM events WHERE event_id = ?').get(e.eventId)
+    const bySource = this.#db.prepare('SELECT * FROM events WHERE node_id = ? AND device_id = ? AND source_id = ?')
+      .get(e.nodeId, e.deviceId, e.sourceId)
+    const existing = byId || bySource
+    if (existing) {
+      if (existing.content_hash !== contentHash) {
+        fail(byId ? 'EVENT_ID_CONFLICT' : 'SOURCE_ID_CONFLICT', 'Event identity already exists with different content')
       }
-      this.#db.prepare(`INSERT INTO events
-        (event_id, contract_version, node_id, branch_id, device_id, worker_id, source_id,
-         occurred_at, source_timezone, occurred_at_utc, payload_json, payload_hash, content_hash, local_result_json, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(e.eventId, e.contractVersion, e.nodeId, e.branchId, e.deviceId, e.workerId, e.sourceId,
-          e.occurredAt, e.sourceTimezone, e.occurredAtUtc, payloadJson, payloadHash, contentHash, resultJson, now)
-      this.#db.prepare('INSERT INTO outbox (event_id, next_retry_at, created_at) VALUES (?, ?, ?)').run(e.eventId, now, now)
-      return { inserted: true, deduplicatedBy: null, event: this.getEvent(e.eventId) }
-    })
+      return { inserted: false, deduplicatedBy: byId ? 'eventId' : 'sourceId', event: this.#readEvent(existing) }
+    }
+    this.#db.prepare(`INSERT INTO events
+      (event_id, contract_version, node_id, branch_id, device_id, worker_id, source_id,
+       occurred_at, source_timezone, occurred_at_utc, payload_json, payload_hash, content_hash, local_result_json, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(e.eventId, e.contractVersion, e.nodeId, e.branchId, e.deviceId, e.workerId, e.sourceId,
+        e.occurredAt, e.sourceTimezone, e.occurredAtUtc, payloadJson, payloadHash, contentHash, resultJson, now)
+    this.#db.prepare('INSERT INTO outbox (event_id, next_retry_at, created_at) VALUES (?, ?, ?)').run(e.eventId, now, now)
+    return { inserted: true, deduplicatedBy: null, event: this.getEvent(e.eventId) }
   }
 
   getEvent(eventId) {

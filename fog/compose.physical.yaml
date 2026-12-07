@@ -1,17 +1,10 @@
 name: hr-fog-physical
 
-# São Paulo node: physical ZKTeco device via ADMS push protocol.
-# Run alongside compose.yaml (the three simulated nodes) or standalone.
-#
-# Usage:
-#   docker compose -f compose.yaml -f compose.physical.yaml up --build
-#
-# The ZKTeco device must be configured to send data to this computer's IP
-# on port 8080 (or whatever FOG_ADMS_PORT is set to).
-
+# Independent project: never combine with the deployed simulator compose files.
+# See docs/physical-integration.md. No cloud synchronization by default.
 services:
   sao-paulo:
-    image: ${FOG_IMAGE:-hr-fog:stage4}
+    image: ${FOG_IMAGE:-hr-fog:physical}
     build:
       context: .
       dockerfile: Dockerfile
@@ -34,7 +27,7 @@ services:
       start_period: 3s
       retries: 3
     ports:
-      - "${FOG_ADMS_PORT:-8080}:8080"
+      - "${FOG_ADMS_BIND_IP:?Set the host LAN interface IP}:${FOG_ADMS_PORT:-8080}:8080"
     environment:
       FOG_NODE_ID: fog-sao-paulo
       FOG_BRANCH_ID: sao-paulo
@@ -42,18 +35,17 @@ services:
       FOG_DEVICE_TYPE: physical
       FOG_DB_PATH: /data/events.sqlite
       FOG_TIMEZONE: America/Sao_Paulo
-      FOG_CATALOG_PATH: /app/config/workers.sao-paulo.json
+      FOG_ADMS_SERIAL: ${FOG_ADMS_SERIAL:?Set the authorized clock SN}
+      FOG_ADMS_ALLOWED_IPS: ${FOG_ADMS_ALLOWED_IPS:?Set authorized clock source IPs}
       FOG_ADMS_PORT: "8080"
-      FOG_POLL_INTERVAL_MS: "5000"
-      FOG_BATCH_SIZE: "100"
-      FOG_RUN_ID: physical-v1
-      # Cloud sync — set these to enable synchronization with AWS
-      # FOG_SYNC_ENABLED: "true"
-      # FOG_SYNC_ENDPOINT: "https://your-api-gateway.execute-api.region.amazonaws.com/prod/api/fog/v1/ingest"
-      # FOG_SYNC_NODE_SECRET: "your-node-secret"
-      # FOG_SYNC_HEARTBEAT_ENDPOINT: "https://..."
+      FOG_SYNC_ENABLED: ${FOG_SYNC_ENABLED:-false}
+      FOG_PHYSICAL_SYNC_ENABLED: ${FOG_PHYSICAL_SYNC_ENABLED:-false}
+      FOG_SYNC_URL: ${FOG_SYNC_URL:-}
+      FOG_SYNC_TOKEN_FILE: /run/secrets/node.token
+      FOG_TELEMETRY_URL: ${FOG_TELEMETRY_URL:-}
     volumes:
       - sao-paulo-data:/data
-
+    # Create a protected token file outside Git before future cloud activation.
+    # Mount it via a private override at /run/secrets/node.token:ro.
 volumes:
   sao-paulo-data:
