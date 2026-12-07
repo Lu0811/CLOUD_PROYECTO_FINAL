@@ -2,6 +2,7 @@ import express from 'express'
 import cors from 'cors'
 import { getConfig } from './config/env.js'
 import apiRoutes from './routes/apiRoutes.js'
+import admsRoutes from './routes/admsRoutes.js'
 import { errorHandler } from './middleware/errorHandler.js'
 
 export function createApp({ fogRouter = null } = {}) {
@@ -36,6 +37,11 @@ export function createApp({ fogRouter = null } = {}) {
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
   }))
+
+  // Protocolo ADMS/iClock: el reloj ZKTeco envía marcaciones por HTTP (push).
+  // Sin autenticación JWT — el reloj no tiene token. Se monta antes del body
+  // parser JSON porque el reloj envía text/plain.
+  app.use('/iclock', admsRoutes)
 
   // Machine authentication must run before the staff JWT router and its body parser.
   if (fogRouter) app.use('/api/fog', (req, res, next) => {

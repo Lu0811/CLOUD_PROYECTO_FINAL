@@ -76,6 +76,11 @@ router.delete('/biometrico/vincular', requireAdmin, ctrl.unlinkBiometricDevice)
 router.get('/biometrico/codigos-desconocidos', ctrl.getBiometricUnknownCodes)
 router.get('/biometrico/observadas', ctrl.getBiometricObserved)
 
+// Dispositivos ADMS (push cloud): relojes que se conectan solos por HTTP
+router.get('/biometrico/adms/dispositivos', requireAdmin, ctrl.listAdmsDevices)
+router.patch('/biometrico/adms/dispositivos/:id', requireAdmin, ctrl.toggleAdmsDevice)
+router.delete('/biometrico/adms/dispositivos/:id', requireAdmin, ctrl.deleteAdmsDevice)
+
 // Asistencia (gestión)
 router.get('/attendance', ctrl.getAttendance)
 router.post('/attendance', ctrl.registerAttendance)

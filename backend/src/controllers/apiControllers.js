@@ -19,6 +19,7 @@ import * as rateScheduleService from '../services/rateScheduleService.js'
 import * as payrollPeriodService from '../services/payrollPeriodService.js'
 import * as dniService from '../services/dniService.js'
 import * as biometricService from '../services/biometricService.js'
+import * as admsService from '../services/admsService.js'
 import * as sectionSummaryService from '../services/sectionSummaryService.js'
 import * as companyService from '../services/companyService.js'
 import { loginLimiter } from '../middleware/rateLimit.js'
@@ -761,5 +762,29 @@ export async function getCompany(req, res, next) {
 export async function updateCompany(req, res, next) {
   try {
     res.json({ success: true, message: 'Datos de la empresa guardados', data: await companyService.updateCompany(req.body || {}, req.user) })
+  } catch (err) { next(err) }
+}
+
+// ================= ADMS (PUSH CLOUD) =================
+
+export async function listAdmsDevices(req, res, next) {
+  try {
+    res.json({ success: true, data: await admsService.listAdmsDevices() })
+  } catch (err) { next(err) }
+}
+
+export async function toggleAdmsDevice(req, res, next) {
+  try {
+    const activo = req.body?.activo
+    if (typeof activo !== 'boolean') return res.status(400).json({ success: false, message: 'Se espera { activo: true/false }' })
+    await admsService.toggleAdmsDevice(req.params.id, activo)
+    res.json({ success: true, message: activo ? 'Dispositivo activado' : 'Dispositivo desactivado' })
+  } catch (err) { next(err) }
+}
+
+export async function deleteAdmsDevice(req, res, next) {
+  try {
+    await admsService.deleteAdmsDevice(req.params.id)
+    res.json({ success: true, message: 'Dispositivo eliminado' })
   } catch (err) { next(err) }
 }
