@@ -41,11 +41,33 @@ export class FogMonitoring {
       const metricsAgeMs = report ? Math.max(0, now - Date.parse(report.observedAt)) : null
       return { nodeId: entry.nodeId, branchId: entry.branchId, deviceIds: entry.deviceIds, report, ...connectivity, metricsAgeMs, stale: connectivity.stale || metricsAgeMs > this.freshnessMs }
     })
-    const [counts] = await this.pool.query("SELECT COUNT(*) AS events, COALESCE(SUM(simulated),0) AS simulated, COALESCE(SUM(processing_status='pending'),0) AS processingPending, COALESCE(SUM(processing_status='processed'),0) AS processed, COALESCE(SUM(processing_status='failed'),0) AS failed, COALESCE(SUM(processing_status='dead_letter'),0) AS deadLetter FROM fog_ingested_events")
+    const [counts] = await this.pool.query(`SELECT COUNT(*) AS events,
+      COALESCE(SUM(simulated),0) AS simulated,
+      COALESCE(SUM(processing_status='pending'),0) AS processingPending,
+      COALESCE(SUM(processing_status='processed'),0) AS processed,
+      COALESCE(SUM(processing_status='failed'),0) AS failed,
+      COALESCE(SUM(processing_status='dead_letter'),0) AS deadLetter,
+      COALESCE(SUM(simulated=1 AND processing_status='processed'),0) AS syntheticProcessed,
+      COALESCE(SUM(simulated=0 AND processing_status='pending'),0) AS physicalPending,
+      COALESCE(SUM(simulated=0 AND processing_status='failed'),0) AS physicalFailed
+      FROM fog_ingested_events`)
+    try {
+      const [physical] = await this.pool.query(`SELECT
+        COALESCE(SUM(f.processing_status='processed'),0) AS physicalReceived,
+        COALESCE(SUM(f.processing_status='processed' AND
+          JSON_UNQUOTE(JSON_EXTRACT(r.result_json,'$.workerResolution'))='pending_review'),0) AS physicalPendingReview
+        FROM fog_ingested_events f JOIN fog_processing_results r ON r.event_id=f.event_id
+        WHERE f.simulated=0 AND r.rule_version='physical-receipt-v1'`)
+      Object.assign(counts[0], physical[0])
+    } catch (error) {
+      // Stage 4's isolated inbox has no processing-results table yet. Keep its
+      // existing counters available; do not report unavailable physical data as 0.
+      if (error.code !== 'ER_NO_SUCH_TABLE') throw error
+    }
     const [activity] = await this.pool.query('SELECT event_id AS eventId,node_id AS nodeId,ingested_at AS acceptedAt,simulated,processing_status AS processingStatus FROM fog_ingested_events ORDER BY ingested_at DESC LIMIT 20')
     let automation = { available:false, dlqRecorded:null, latest:null, queueDepth:null, dlqDepth:null, queueAccepted:null, businessRejected:null }
     try {
-      const [rejections] = await this.pool.query("SELECT COUNT(*) AS n FROM fog_processing_results WHERE outcome='failed'")
+      const [rejections] = await this.pool.query("SELECT COUNT(*) AS n FROM fog_processing_results WHERE outcome='failed' AND rule_version='synthetic-cloud-v1'")
       const [failures] = await this.pool.query('SELECT COUNT(*) AS n FROM fog_dlq_failures')
       const [runs] = await this.pool.query("SELECT run_id AS runId,DATE_FORMAT(completed_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS completedAt,status,summary_json AS summary FROM fog_reconciliation_snapshot WHERE id=1")
       automation = { ...automation,available:true,businessRejected:rejections[0].n,dlqRecorded:failures[0].n,latest:runs[0]||null }
