@@ -1,0 +1,57 @@
+{
+  "stage": "6.2",
+  "date": "2026-12-06",
+  "branch": "feature/serverless-containers",
+  "aws_writes": false,
+  "adms_integrated": false,
+  "migration_014_applied": false,
+  "plans": {
+    "ecr": {
+      "create": 4,
+      "update": 0,
+      "delete": 0,
+      "replace": 0
+    },
+    "prepare": {
+      "create": 35,
+      "update": 1,
+      "delete": 0,
+      "replace": 0,
+      "existing_updates": [
+        "aws_vpc_endpoint.fog_secrets"
+      ]
+    },
+    "active": {
+      "create": 45,
+      "update": 1,
+      "delete": 0,
+      "replace": 0,
+      "existing_updates": [
+        "aws_vpc_endpoint.fog_secrets"
+      ],
+      "caveat": "Revisión hipotética con dominio .invalid, certificado ficticio y digests cero. No aplicable ni validación de existencia remota."
+    }
+  },
+  "preserved": "VPC, RDS, EC2 y recursos Fog/Serverless sin reemplazos/destrucciones; solo se amplía endpoint policy conservando statements previos.",
+  "account": {
+    "plan": "PAID ACTIVE",
+    "remaining_credits_usd": 138.266854,
+    "acm_certificates_returned": 0,
+    "route53_zones_returned": 0,
+    "budgets": "La API no devolvió presupuestos; no se estableció límite de gasto verificable."
+  },
+  "checks": {
+    "terraform_fmt": "passed",
+    "terraform_validate": "passed",
+    "terraform_plan_default_and_prepare": "passed",
+    "terraform_plan_active_hypothetical": "passed",
+    "backend_arm64_ca_build": "passed",
+    "git_diff_check": "passed"
+  },
+  "pending": [
+    "Dominio/control DNS y certificado ACM válido en us-east-1.",
+    "Publicación autorizada de imágenes y comprobación de digests/scan.",
+    "Migración 014, privilegios rrhh_app, registro serializado en secreto y validación RDS TLS.",
+    "Autorización explícita antes de cualquier despliegue Stage 6.3."
+  ]
+}

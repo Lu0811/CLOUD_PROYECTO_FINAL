@@ -13,6 +13,7 @@ COPY --chown=node:node backend/package.json ./
 COPY --chown=node:node backend/src ./src
 COPY --chown=node:node fog/package.json /app/fog/package.json
 COPY --chown=node:node fog/src/contracts /app/fog/src/contracts
+COPY --chown=node:node backend/config/rds-global-bundle.crt /app/certs/rds-global-bundle.crt
 USER node
 EXPOSE 3001
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 CMD ["node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/api/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
