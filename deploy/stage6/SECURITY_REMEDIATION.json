@@ -1,0 +1,90 @@
+{
+  "stage": "6.3",
+  "date": "2026-12-06",
+  "scope": "Análisis único de cinco CVE HIGH compartidos por ambas imágenes de base; sin auditoría Stage 7.",
+  "vulnerabilities": [
+    {
+      "cve": "CVE-2025-6020",
+      "source": "pam",
+      "before": "1.5.2-6+deb12u2",
+      "installed": "1.5.2-6+deb12u3",
+      "status": "Corregido con backport Debian en los cuatro paquetes libpam instalados.",
+      "source_url": "https://security-tracker.debian.org/tracker/CVE-2025-6020"
+    },
+    {
+      "cve": "CVE-2026-85091",
+      "source": "zlib",
+      "before": "1:1.2.13.dfsg-1",
+      "installed": "1:1.2.13.dfsg-1+deb12u1",
+      "status": "Corregida copia Debian. Copia incorporada Node pendiente: 1.3.2.1-motley-9f9f52c.",
+      "impact": "gz_write retiene puntero tras fallo de escritura; llamadas posteriores gz* pueden desbordar heap. La aplicación no invoca directamente esa API C; no se demostró explotación por HTTP, tampoco se certifica ausencia de riesgo en dependencias nativas.",
+      "mitigation": "Mantener interfaces de archivo gzip fuera de entradas no confiables. Requiere Node 24 oficial con backport o revisión explícita del riesgo antes de activar; no se cambia a otra versión mayor ni se recompila Node ad hoc.",
+      "source_url": "https://security-tracker.debian.org/tracker/CVE-2026-85091",
+      "node_sources": [
+        "https://github.com/nodejs/node/blob/v24.23.0/deps/zlib/gzwrite.c",
+        "https://github.com/madler/zlib/commit/df84af25dc1942490e1d1c899a07619152a46148"
+      ]
+    },
+    {
+      "cve": "CVE-2026-53615",
+      "source": "util-linux/libblkid",
+      "installed": "2.38.1-5+deb12u3",
+      "fixed_other_release": "upstream 2.41.4; Debian trixie 2.41.5-0+deb13u1",
+      "status": "Sin backport Bookworm disponible en repositorios consultados.",
+      "impact": "Metadatos de particiones falsos al analizar imágenes de disco manipuladas. No hay operación de análisis de discos ni dispositivos de bloque de clientes en el flujo HR.",
+      "mitigation": "No adjuntar discos ni aceptar imágenes para herramientas blkid; mantener capacidades eliminadas y ejecución no root. No elimina el código vulnerable.",
+      "source_url": "https://security-tracker.debian.org/tracker/CVE-2026-53615"
+    },
+    {
+      "cve": "CVE-2026-53613",
+      "source": "util-linux/libmount",
+      "installed": "2.38.1-5+deb12u3",
+      "fixed_other_release": "upstream 2.41.5/2.42.2; 2.42.4 mejora ruta legacy con /proc; Debian trixie 2.41.5-0+deb13u1",
+      "status": "Sin backport Bookworm disponible.",
+      "impact": "Escalada local con mount SUID y entrada fstab user/users sobre rutas manipulables.",
+      "mitigation": "SUID/SGID eliminados; fstab sin montajes configurados; UID 1000 y drop ALL en Compose y Task Definitions Terraform. No se declara parcheado.",
+      "source_url": "https://security-tracker.debian.org/tracker/CVE-2026-53613"
+    },
+    {
+      "cve": "CVE-2026-84243",
+      "source": "glibc/gettext",
+      "installed": "2.36-9+deb12u14",
+      "fixed_other_release": "Debian sid 2.43-8; sin fix disponible en Bookworm ni trixie consultados",
+      "status": "Pendiente de backport; mitigado para configuración actual.",
+      "impact": "Requiere controlar LANGUAGE/locale y colocar catálogo .mo malicioso cruzando una frontera de confianza. No hay SSH/PAM de usuarios ni configuración de locale desde peticiones en los servicios.",
+      "mitigation": "LC_ALL=C LANG=C LANGUAGE=C fijados; locale C evita catálogos afectados. No permitir sobreescribir esas variables con datos de clientes.",
+      "source_url": "https://security-tracker.debian.org/tracker/CVE-2026-84243"
+    }
+  ],
+  "changes": [
+    "Cinco paquetes binarios Debian actualizados con versiones exactas; base Node por digest sin cambios y npm ci/lockfiles conservados.",
+    "SUID/SGID retirados en etapas de build y runtime; locale C fijada.",
+    "Capabilities ALL eliminadas en Compose y Task Definitions; HTTPS/ACM/Route53 previos se conservan."
+  ],
+  "tests": {
+    "build": "frontend/backend/validation ARM64 succeeded; Webpack and TypeScript succeeded",
+    "focused_regression": {
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0
+    },
+    "production_smoke": "passed: HTML, readiness, JWT/MySQL, protected APIs, monitoring, CORS, legacy disabled",
+    "proxy": "passed: JWT/cookies, trusted forwarding, spoof rejection, SIGTERM",
+    "lifecycle": "passed: both exit 0, recover, retain JWT and shared limiter",
+    "native_compression": "gzip/gunzip roundtrip passed in both containers",
+    "runtime_mitigations": "both UID 1000, arm64, locale C, CapEff zero, no SUID/SGID found, fstab unconfigured",
+    "terraform": "fmt/validate passed; prepare plan 31 create, 1 endpoint policy update, 0 delete/replace, no tasks; not applied",
+    "git_diff_check": "passed"
+  },
+  "new_ecr_scan": "Not executed: local images were not published; previously published ECR tags/digests and their 5 HIGH counts remain unchanged. Basic ECR scan cannot certify bundled Node remediation.",
+  "node_investigation": "Official node:24-bookworm-slim resolves to existing pinned 24.23.0 digest. nm confirms gz_write/gzwrite/gzprintf/gzclearerr in binary; matching Node source lacks upstream pointer-reset patch. No new compatible official image found.",
+  "pending": [
+    "Resolver copia zlib incorporada de Node o revisar explícitamente riesgo residual antes de activar.",
+    "Revisar riesgo mitigado de glibc/util-linux y seguir disponibilidad de backports.",
+    "Autorizar nuevo tag/publicación y escaneo ECR cuando se acuerde candidato; no se sustituyeron referencias remotas Terraform por IDs locales.",
+    "Dominio/HTTPS y prerrequisitos SQL/secretos siguen pendientes, sin ejecución de cambios."
+  ],
+  "aws_writes": false,
+  "git_write_operations": false,
+  "latest_node24_recheck": "node:24-bookworm-slim still resolves to f3690d9d... (same pinned v24.23.0); no compatible patched official base found. No runtime/base change or compilation performed."
+}

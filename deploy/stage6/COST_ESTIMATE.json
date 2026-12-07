@@ -1,0 +1,28 @@
+{
+  "hours": 730,
+  "additional": {
+    "fargate_2_tasks_025vcpu_05gib": 14.4175,
+    "alb_hours": 16.425,
+    "ipv4_2_tasks_internal_alb": 7.3,
+    "cloudfront_budget_before_free_allowances": 0.9700000000000001,
+    "target_tracking_alarm_budget": 0.4,
+    "ecr_2gb": 0.2,
+    "new_registry_secret": 0.4,
+    "logs_2gb_ingest_1gb_storage": 1.03
+  },
+  "existing_budget": {
+    "ec2_t4g_small": 12.264,
+    "ec2_ebs_20gb_gp3": 1.6,
+    "rds_t4g_micro": 11.68,
+    "rds_20gb_gp3": 2.3000000000000003,
+    "ipv4_ec2_and_rds": 7.3,
+    "existing_secrets_endpoint_1az": 7.3,
+    "3_application_secrets_plus_rds_managed": 1.6,
+    "variable_stage5_budget_allowance": 5
+  },
+  "additional_low_01lcu": 41.73,
+  "additional_high_1lcu": 46.98,
+  "total_low": 90.77,
+  "total_high": 96.03,
+  "additional_when_both_services_at_2_tasks_1lcu": 68.7
+}

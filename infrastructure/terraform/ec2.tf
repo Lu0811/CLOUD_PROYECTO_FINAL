@@ -3,12 +3,13 @@ data "aws_ssm_parameter" "al2023_arm64" {
 }
 
 resource "aws_instance" "app" {
+  count                       = local.ec2_present ? 1 : 0
   ami                         = data.aws_ssm_parameter.al2023_arm64.value
   instance_type               = "t4g.small"
   subnet_id                   = aws_subnet.public["a"].id
   associate_public_ip_address = true
-  vpc_security_group_ids      = [aws_security_group.app.id]
-  iam_instance_profile        = aws_iam_instance_profile.app.name
+  vpc_security_group_ids      = [aws_security_group.app[0].id]
+  iam_instance_profile        = aws_iam_instance_profile.app[0].name
   monitoring                  = false
   user_data                   = file("${path.module}/scripts/bootstrap.sh")
   user_data_replace_on_change = false
@@ -35,6 +36,6 @@ resource "aws_instance" "app" {
     ignore_changes = [ami]
   }
 
-  depends_on = [aws_route.public_internet, aws_iam_role_policy_attachment.ssm]
+  depends_on = [aws_route.public_internet, aws_iam_role_policy_attachment.ssm[0]]
   tags       = { Name = "${local.name_prefix}-app" }
 }

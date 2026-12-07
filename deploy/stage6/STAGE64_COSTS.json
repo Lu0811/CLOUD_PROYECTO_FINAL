@@ -1,0 +1,48 @@
+{
+  "currency": "USD",
+  "hours": 730,
+  "without_ec2_fixed": {
+    "fargate_two_minimum_tasks": 14.4175,
+    "internal_alb_base": 16.425,
+    "rds_t4g_micro": 11.68,
+    "rds_gp3_20gb": 2.3000000000000003,
+    "public_ipv4_two_tasks_and_rds": 10.950000000000001,
+    "existing_secrets_endpoint_one_az": 7.3,
+    "five_secrets_including_rds_managed": 2.0,
+    "sixteen_standard_alarms_budget": 1.6
+  },
+  "variable_scenario": {
+    "ecr_2gb": 0.2,
+    "logs_budget": 1.03,
+    "cloudfront_before_allowances": 0.97,
+    "other_stage5_requests_metrics_s3_budget": 3.8
+  },
+  "alb_lcu_01_to_1": {
+    "low": 0.584,
+    "high": 5.84
+  },
+  "without_ec2_total": {
+    "low": 73.26,
+    "high": 78.51
+  },
+  "removed_by_full_retirement": {
+    "ec2_t4g_small": 12.264,
+    "ec2_gp3_20gb": 1.6,
+    "ec2_elastic_ipv4": 3.65
+  },
+  "full_retirement_monthly_saving": 17.51,
+  "reversible_stop_monthly_saving_compute_only": 12.26,
+  "fixed_monthly_total": 66.67,
+  "stopped_ec2_total": {
+    "low": 78.51,
+    "high": 83.76
+  },
+  "assumptions": [
+    "Two Fargate tasks at minimum; scaling/deployment overlap adds variable costs.",
+    "RDS, VPC, Fog/Serverless and existing Secrets Manager endpoint retained.",
+    "Private S3 release bucket retained for rollback; storage/requests included in variable budget.",
+    "No new domain, NAT or paid endpoint; ALB internal has no billed public IPv4.",
+    "CloudFront allowances, credits, taxes and unpredictable transfer excluded from net billing estimate.",
+    "No EC2 retirement or stop applied."
+  ]
+}

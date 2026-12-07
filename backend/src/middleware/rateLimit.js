@@ -1,3 +1,6 @@
+import pool from '../config/db.js'
+import { createMysqlFailureLimiter } from './mysqlFailureLimiter.js'
+
 /**
  * Limitador de intentos fallidos en memoria (sin dependencias externas).
  * Suficiente para una sola instancia del backend; con varias instancias
@@ -46,4 +49,5 @@ export function createFailureLimiter({ maxFailures = 5, windowMs = 15 * 60 * 100
   }
 }
 
-export const loginLimiter = createFailureLimiter()
+export const loginLimiter = process.env.DEPLOY_MODE === 'cloud'
+  ? createMysqlFailureLimiter(pool) : createFailureLimiter()

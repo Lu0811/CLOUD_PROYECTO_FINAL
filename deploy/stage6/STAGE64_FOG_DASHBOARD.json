@@ -1,0 +1,24 @@
+{
+  "verifiedAt": "2026-12-07T02:38:29.189Z",
+  "origin": "https://d2xle6jvstp7mp.cloudfront.net",
+  "nodes": [
+    {
+      "node": "fog-arequipa",
+      "status": "online",
+      "ageMs": 4877,
+      "metricsAgeMs": 5344
+    },
+    {
+      "node": "fog-lima",
+      "status": "online",
+      "ageMs": 4923,
+      "metricsAgeMs": 5348
+    },
+    {
+      "node": "fog-cusco",
+      "status": "online",
+      "ageMs": 4888,
+      "metricsAgeMs": 5345
+    }
+  ]
+}

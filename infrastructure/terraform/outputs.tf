@@ -60,7 +60,7 @@ output "rds_master_secret_arn" {
 
 output "app_instance_id" {
   description = "SSM target for shell access and port forwarding."
-  value       = aws_instance.app.id
+  value       = try(aws_instance.app[0].id, null)
 }
 
 output "backend_secret_arn" {
@@ -75,10 +75,10 @@ output "artifacts_bucket" {
 
 output "app_elastic_ip" {
   description = "Stable public IPv4 assigned to the existing EC2 instance."
-  value       = aws_eip.app.public_ip
+  value       = try(aws_eip.app[0].public_ip, null)
 }
 
 output "app_public_url" {
   description = "Public URL; usable after deploying frontend and issuing its IP certificate."
-  value       = "https://${aws_eip.app.public_ip}"
+  value       = try("https://${aws_eip.app[0].public_ip}", null)
 }

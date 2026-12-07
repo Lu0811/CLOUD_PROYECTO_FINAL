@@ -1,0 +1,96 @@
+{
+  "stage": "6.4",
+  "status": "Cancelled/simplified by latest user instruction. No more load, replacement or active scale-in observation.",
+  "baseline": {
+    "frontend": {
+      "desired": 1,
+      "running": 1,
+      "rollout": "COMPLETED"
+    },
+    "backend": {
+      "desired": 1,
+      "running": 1,
+      "rollout": "COMPLETED"
+    },
+    "scaling_out": "CPU >60%, 3x60s",
+    "scaling_in": "CPU <54%, 15x60s; cooldown 300s"
+  },
+  "proposed_tests": {
+    "backend_load": {
+      "endpoint": "POST /api/auth/login through CloudFront, temporary synthetic account with successful credentials",
+      "max_requests_per_second": 6,
+      "max_concurrency": 8,
+      "max_duration_seconds": 480,
+      "max_requests": 2880
+    },
+    "frontend_load": {
+      "endpoint": "GET a production static asset through CloudFront, existing cache disabled",
+      "max_requests_per_second": 30,
+      "max_concurrency": 16,
+      "max_duration_seconds": 480,
+      "max_requests": 14400,
+      "max_download_bytes": 1073741824
+    },
+    "load_stopping_conditions": [
+      "Stop after 2 healthy tasks and 60 seconds of stable observation",
+      "Stop when any request/time/traffic limit is reached",
+      "Stop load if >5% unexpected 5xx in rolling window of 100 requests or health fails 5 consecutive probes"
+    ],
+    "scale_in_observation": {
+      "max_minutes_per_service": 25,
+      "manual_desired_count_changes": false,
+      "alarm_or_policy_changes": false,
+      "if_timeout": "Report not demonstrated; no forcing scale-in"
+    },
+    "task_replacement": {
+      "stops": 1,
+      "per_service": true,
+      "sequential": true,
+      "precondition": "Both services stable and returned to one task; no active load",
+      "max_observation_minutes_per_service": 10,
+      "measurements": [
+        "stop timestamp",
+        "first replacement started",
+        "target healthy timestamp",
+        "request errors/latency",
+        "synthetic JWT/session and worker persistence"
+      ]
+    },
+    "fog_validation": "One independent synthetic SQLite/outbox fixture and identical replay during scaling, and during replacement; verify queue ACK, one processed result and duplicate consumer log; existing Fog databases/configuration unchanged",
+    "fixtures": "Temporary synthetic account/worker; remove only owned fixtures after tests; synthetic audit/event evidence retained",
+    "estimated_extra_cost_usd_under_assumptions": "Less than USD 1 for bounded requests, <=1GiB frontend download and temporary second tasks; not a billing hard limit",
+    "approximate_elapsed_minutes": "45–70 including automatic scale-in observation"
+  },
+  "retirement_blockers": [
+    "All three Fog telemetry endpoints still target EC2 HTTPS; ingestion uses API Gateway correctly.",
+    "EC2 still supplies current Fog heartbeat receiver; do not stop or remove it yet.",
+    "Confirm operational administration/migrations/RDS access without EC2 before proposing retirement apply."
+  ],
+  "rollback_principle": "Keep EC2, EIP, disk, role and existing releases until dependencies are removed and a separate reversible-stop Terraform plan is approved.",
+  "authorization_requested": [
+    "Bounded load tests for frontend/backend",
+    "One ECS StopTask per service for scheduler replacement, sequentially",
+    "Synthetic fixture creation/cleanup and focused live Fog tests"
+  ],
+  "not_authorized_by_this_proposal": [
+    "Terraform apply/destroy",
+    "EC2 stop/retirement",
+    "Fog telemetry config changes",
+    "Manual scaling or policy edits",
+    "Secret modifications",
+    "Stage 7 or 8"
+  ],
+  "additional_authorization": {
+    "frontend_extension": {
+      "path": "/icon.svg",
+      "rps": 160,
+      "concurrency": 64,
+      "seconds": 480,
+      "requests": 76800,
+      "bytes": 1073741824,
+      "estimated_extra_cost_usd_less_than": 0.25,
+      "authorization": "Revoked before execution"
+    },
+    "ec2_stop": "Latest user instruction requests presentation and fresh authorization; no apply performed."
+  }
+}

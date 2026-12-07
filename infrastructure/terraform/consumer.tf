@@ -64,8 +64,9 @@ resource "aws_vpc_security_group_ingress_rule" "fog_secrets" {
 }
 # Private DNS affects existing VPC clients too: preserve EC2's current secret access.
 resource "aws_vpc_security_group_ingress_rule" "fog_secrets_app" {
+  count                        = local.ec2_present ? 1 : 0
   security_group_id            = aws_security_group.fog_secrets_endpoint.id
-  referenced_security_group_id = aws_security_group.app.id
+  referenced_security_group_id = aws_security_group.app[0].id
   ip_protocol                  = "tcp"
   from_port                    = 443
   to_port                      = 443
@@ -81,8 +82,7 @@ resource "aws_vpc_endpoint" "fog_secrets" {
   private_dns_enabled = true
   subnet_ids          = [aws_subnet.fog_private["a"].id]
   security_group_ids  = [aws_security_group.fog_secrets_endpoint.id]
-  policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Principal = "*", Action = "secretsmanager:GetSecretValue", Resource = aws_secretsmanager_secret.fog_database.arn, Condition = { ArnEquals = { "aws:PrincipalArn" = concat([aws_iam_role.fog_consumer.arn], [for role in aws_iam_role.fog_automation : role.arn]) } } },
-  { Effect = "Allow", Principal = "*", Action = "secretsmanager:GetSecretValue", Resource = aws_secretsmanager_secret.backend.arn, Condition = { ArnEquals = { "aws:PrincipalArn" = aws_iam_role.app.arn } } }] })
+  policy              = jsonencode({ Version = "2012-10-17", Statement = concat([{ Effect = "Allow", Principal = "*", Action = "secretsmanager:GetSecretValue", Resource = aws_secretsmanager_secret.fog_database.arn, Condition = { ArnEquals = { "aws:PrincipalArn" = concat([aws_iam_role.fog_consumer.arn], [for role in aws_iam_role.fog_automation : role.arn]) } } }], local.ec2_present ? [{ Effect = "Allow", Principal = "*", Action = "secretsmanager:GetSecretValue", Resource = aws_secretsmanager_secret.backend.arn, Condition = { ArnEquals = { "aws:PrincipalArn" = aws_iam_role.app[0].arn } } }] : [], local.containers_prepare ? [{ Effect = "Allow", Principal = "*", Action = "secretsmanager:GetSecretValue", Resource = [aws_secretsmanager_secret.backend.arn, aws_secretsmanager_secret.containers_registry[0].arn], Condition = { ArnEquals = { "aws:PrincipalArn" = aws_iam_role.containers_execution["backend"].arn } } }] : []) })
 }
 resource "aws_cloudwatch_log_group" "fog_consumer" {
   name              = "/aws/lambda/${local.name_prefix}-fog-consumer"
