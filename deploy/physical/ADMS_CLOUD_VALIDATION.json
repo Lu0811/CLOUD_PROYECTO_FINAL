@@ -1,0 +1,231 @@
+{
+  "validatedAtUtc": "2026-12-07T08:11:57.750431+00:00",
+  "scope": "HTTP ADMS emulation using AdmsDevice; no physical ZKTeco hardware",
+  "identity": {
+    "keyId": "adms_3b720a0b",
+    "nodeId": "fog-adms-v030-3b720a0b",
+    "branchId": "adms-test",
+    "deviceIds": [
+      "adms-v030-3b720a0b"
+    ],
+    "devicePolicies": [
+      {
+        "deviceId": "adms-v030-3b720a0b",
+        "origin": "physical",
+        "serialNumber": "EMU-V030-3b720a0b",
+        "timezone": "America/Sao_Paulo"
+      }
+    ]
+  },
+  "terraform": {
+    "updates": [
+      "aws_ecs_service.containers[\"backend\"]",
+      "aws_lambda_function.fog_automation[\"dlq\"]",
+      "aws_lambda_function.fog_automation[\"reconciliation\"]",
+      "aws_lambda_function.fog_consumer",
+      "aws_lambda_function.fog_ingestion"
+    ],
+    "create": 0,
+    "destroy": 0,
+    "replace": 0,
+    "dlqChange": "Shared monitored-node list only; no code/permission change",
+    "secretUpdates": "One new identity appended; existing entries preserved"
+  },
+  "centralFlags": {
+    "FOG_PHYSICAL_PROCESSING_ENABLED": true,
+    "FOG_PHYSICAL_INGESTION_ENABLED": true
+  },
+  "e2e": {
+    "node": "fog-adms-v030-3b720a0b",
+    "device": "adms-v030-3b720a0b",
+    "serial": "EMU-V030-3b720a0b",
+    "emulated": true,
+    "steps": {
+      "initial": {
+        "status": 200,
+        "body": "OK: 1"
+      },
+      "localBeforeSync": {
+        "events": 1,
+        "outbox": 1,
+        "pending": 1,
+        "retrying": 0,
+        "accepted": 0,
+        "due": 1
+      },
+      "online": {
+        "events": 1,
+        "outbox": 1,
+        "pending": 0,
+        "retrying": 0,
+        "accepted": 1,
+        "due": 0
+      },
+      "replay": {
+        "status": 200,
+        "body": "OK: 1"
+      },
+      "offlineAck": {
+        "status": 200,
+        "body": "OK: 1"
+      },
+      "offline": {
+        "events": 2,
+        "outbox": 2,
+        "pending": 1,
+        "retrying": 0,
+        "accepted": 1,
+        "due": 1
+      },
+      "recovered": {
+        "events": 2,
+        "outbox": 2,
+        "pending": 0,
+        "retrying": 0,
+        "accepted": 2,
+        "due": 0
+      }
+    },
+    "rds": [
+      {
+        "event_id": "evt-831ee5a2b07c0c86a6cebc220d11d481fa3f0d0c838f76dc16aecfb2bed13a23",
+        "processing_status": "processed",
+        "rule_version": "physical-receipt-v1",
+        "result_json": {
+          "code": "PHYSICAL_PUNCH_RECEIVED",
+          "scope": "physical_punch_receipt",
+          "status": "processed",
+          "outcome": "received",
+          "pairing": "not_evaluated",
+          "direction": "unknown",
+          "attendance": "not_evaluated",
+          "preliminary": false,
+          "ruleVersion": "physical-receipt-v1",
+          "occurredAtUtc": "2026-12-07T11:00:00.000Z",
+          "authorizedOrigin": "physical",
+          "workerResolution": "pending_review"
+        },
+        "identifiers": 1
+      },
+      {
+        "event_id": "evt-4f3cf07e2d408169a9fd1f42bafbf018989c0db0679e92f82f88685b9d9848c4",
+        "processing_status": "processed",
+        "rule_version": "physical-receipt-v1",
+        "result_json": {
+          "code": "PHYSICAL_PUNCH_RECEIVED",
+          "scope": "physical_punch_receipt",
+          "status": "processed",
+          "outcome": "received",
+          "pairing": "not_evaluated",
+          "direction": "unknown",
+          "attendance": "not_evaluated",
+          "preliminary": false,
+          "ruleVersion": "physical-receipt-v1",
+          "occurredAtUtc": "2026-12-07T12:00:00.000Z",
+          "authorizedOrigin": "physical",
+          "workerResolution": "pending_review"
+        },
+        "identifiers": 1
+      }
+    ]
+  },
+  "monitoring": {
+    "origin": "https://d2xle6jvstp7mp.cloudfront.net",
+    "checks": {
+      "/": 200,
+      "/healthz": 200,
+      "/api/health": 200,
+      "/api/ready": 200
+    },
+    "anonymousMonitoring": 401,
+    "nodes": [
+      {
+        "nodeId": "fog-arequipa",
+        "status": "online",
+        "stale": false,
+        "metrics": {
+          "events": 100,
+          "blocked": 0,
+          "pending": 0,
+          "accepted": 100,
+          "rejected": 0,
+          "queueAccepted": 100
+        }
+      },
+      {
+        "nodeId": "fog-lima",
+        "status": "online",
+        "stale": false,
+        "metrics": {
+          "events": 200,
+          "blocked": 0,
+          "pending": 0,
+          "accepted": 200,
+          "rejected": 0,
+          "queueAccepted": 200
+        }
+      },
+      {
+        "nodeId": "fog-cusco",
+        "status": "online",
+        "stale": false,
+        "metrics": {
+          "events": 100,
+          "blocked": 0,
+          "pending": 0,
+          "accepted": 100,
+          "rejected": 0,
+          "queueAccepted": 100
+        }
+      },
+      {
+        "nodeId": "fog-adms-v030-3b720a0b",
+        "status": "online",
+        "stale": false,
+        "metrics": {
+          "events": 2,
+          "blocked": 0,
+          "pending": 0,
+          "accepted": 2,
+          "rejected": 0,
+          "queueAccepted": 2
+        }
+      }
+    ],
+    "cloud": {
+      "events": 411,
+      "simulated": 408,
+      "processingPending": 0,
+      "processed": 410,
+      "failed": 0,
+      "deadLetter": 1,
+      "syntheticProcessed": 408,
+      "physicalPending": 0,
+      "physicalFailed": 0,
+      "physicalReceived": 2,
+      "physicalPendingReview": 2
+    },
+    "authenticatedMonitoring": 200
+  },
+  "runtime": "Existing Fog Node 24 image with current fog/src mounted read-only; independent Compose project and persistent volume; no images rebuilt",
+  "backendRefresh": "In-place service deployment from reviewed plan; images and task definition unchanged",
+  "hardwareInteroperabilityValidated": false,
+  "closure": {
+    "nodeStopped": true,
+    "syncEnabled": false,
+    "centralCredentialRevoked": true,
+    "httpStatus": 401,
+    "plaintextTokenFilesDeleted": true,
+    "sqliteVolumeRetained": true,
+    "backendTelemetryRegistry": "Historical test-node entry retained in injected backend registry; no running test client or plaintext token. A later authorized backend registry refresh may remove it.",
+    "volume": "fog-adms-v030-3b720a0b_sao-paulo-data"
+  },
+  "readiness": "Software ready for merge/release review with emulated ADMS acceptance; real firmware interoperability unvalidated",
+  "apply": {
+    "added": 0,
+    "changed": 5,
+    "destroyed": 0,
+    "replaced": 0,
+    "exitCode": 0
+  }
+}

@@ -4,10 +4,12 @@ Sistema web para gestionar asistencia, tareo, pagos, horas extra, descuentos y g
 
 ## Arquitectura actual
 
-- **Backend**: Express permanente en EC2 ARM64, Nginx y systemd; RDS MySQL con TLS.
-- **Frontend**: Next.js de producción en la misma EC2, publicado con Nginx y HTTPS.
-- **Fog / ZKTeco**: código conservado, sin activar dispositivos ni simuladores.
-- **Local**: se mantiene el desarrollo con Express y Next.js en la misma PC.
+- **Frontend y backend**: Next.js y Express ARM64 en ECS Fargate, ALB y CloudFront; RDS MySQL con TLS. EC2 permanece detenido como respaldo.
+- **Pipeline Fog**: SQLite + transactional outbox → API Gateway → Lambda Ingestion → SQS → Lambda Consumer → RDS; tres simuladores operativos.
+- **ADMS/iClock**: recepción durable y regla `physical-receipt-v1` implementadas y desplegadas. Recepción/procesamiento físico central habilitados para identidades autorizadas; recorrido ADMS emulado hasta RDS validado. Nodo temporal detenido, sincronización apagada y credencial central revocada; hardware real pendiente.
+- **Infraestructura**: Terraform como fuente de verdad. No se calcula asistencia laboral desde la recepción física.
+- **Evidencias**: [despliegue consolidado](deploy/physical/README.md) y [activación pendiente](deploy/physical/ACTIVATION_CHECKPOINT.json). La validación emulada no acredita interoperabilidad ZKTeco real. Véase la evidencia cloud y las limitaciones de hardware antes de publicar v0.3.0.
+- **Local**: desarrollo con Express y Next.js; Fog físico en proyecto Docker independiente.
 
 ## Tech Stack
 
@@ -15,8 +17,8 @@ Sistema web para gestionar asistencia, tareo, pagos, horas extra, descuentos y g
 |------|-----------|
 | Frontend | Next.js 16, React 19, Tailwind CSS, shadcn/ui |
 | Backend | Express.js, MySQL (mysql2), JWT |
-| Cloud | EC2, Systems Manager, RDS, Secrets Manager, S3 |
-| Biométrico | ZKTeco via TCP |
+| Cloud | ECS/Fargate, ECR, ALB, CloudFront, API Gateway, Lambda, SQS, RDS, Secrets Manager; Terraform |
+| Biométrico | ADMS/iClock en Fog; integración TCP legacy conservada |
 
 ## Instalación (modo local)
 

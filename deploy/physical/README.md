@@ -45,3 +45,37 @@ No se implementó cálculo laboral, tareo, nómina ni resolución de trabajadore
 Los JSON publicados son evidencia depurada: no contienen secretos, tokens,
 configuraciones privadas, estado, tfvars, planes binarios ni imágenes/ZIP.
 Los hashes de planes identifican el historial revisado; no son planes ejecutables.
+
+## Intento de activación final
+
+Consultar [checkpoint de activación](ACTIVATION_CHECKPOINT.json). La preparación se
+detuvo ante una identidad ya registrada sin política física explícita. El único
+plan generado quedó sin cambios y no se aplicó. No se modificaron secretos ni se
+arrancó el nodo físico. Se requiere autorizar un nuevo plan de activación antes
+de completar la emulación ADMS hasta RDS; el despliegue anterior sigue intacto.
+
+## Activación y aceptación ADMS emulada completadas
+
+[Validación cloud final](ADMS_CLOUD_VALIDATION.json) sustituye el checkpoint previo:
+plan aplicado con cinco actualizaciones in-place y ninguna alta/baja/reemplazo.
+Ingestion, consumer y reconciliación se habilitaron; backend refrescó su registro
+inyectado y DLQ recibió solo la lista compartida de nodos (sin cambiar su código).
+Se añadieron únicamente credenciales de una identidad ficticia nueva a los registros.
+
+Dos HTTP ATTLOG pasaron por AdmsDevice, SQLite/outbox, API Gateway, ingestion, SQS,
+consumer y RDS. Se comprobaron dos eventos, dos aliases y dos resultados
+physical-receipt-v1 sin cálculo laboral. El reenvío mantuvo un único evento local;
+la desconexión real de la red Docker dejó una marcación pendiente que drenó al
+reconectar. CloudFront confirmó cuatro nodos online durante la comprobación,
+incluidos los tres simuladores sin reiniciarlos.
+
+Estado final: flags cloud true; contenedor temporal detenido, sync local false,
+volumen retenido, token de ingreso revocado y HTTP 401 observado. Los archivos de
+token en texto plano se eliminaron. El registro de telemetría backend conserva la
+entrada histórica y su hash en memoria/configuración inyectada: no equivale a una
+revocación inmediata de ese canal de heartbeat; su eliminación completa requiere
+un futuro refresco backend autorizado. No queda un cliente ni generador en marcha.
+
+El software tiene aceptación cloud con ADMS emulado para revisión de merge y
+v0.3.0. El release debe declarar esa frontera; el modelo/firmware ZKTeco real no
+está certificado. [Procedimiento de conexión real](CONNECT_REAL_DEVICE.md).

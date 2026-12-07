@@ -44,3 +44,9 @@ variable "fog_physical_ingestion_enabled" {
     error_message = "Physical ingress requires enabled physical processing, consumer mapping and ingestion."
   }
 }
+
+variable "fog_registry_revision" {
+  type = string
+  default = ""
+  description = "Non-secret registry revision for in-place backend secret refresh."
+}

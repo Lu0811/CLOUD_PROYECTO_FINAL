@@ -1,5 +1,10 @@
 # Terraform Infrastructure
 
+Latest acceptance: [ADMS emulated end-to-end in AWS](../../deploy/physical/ADMS_CLOUD_VALIDATION.json). Central
+physical flags are enabled; the temporary node is stopped and its central token
+revoked. Hardware interoperability remains pending. Older activation-off notes
+below retain their historical/default scope.
+
 Current deployment status: [consolidated Physical Fog evidence](../../deploy/physical/README.md).
 Lambda/IAM and ECS deployed; physical flags remain off. Real hardware and physical
 ADMS-to-RDS acceptance are pending. Earlier stage notes below are historical.

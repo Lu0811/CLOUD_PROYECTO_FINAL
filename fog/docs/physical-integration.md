@@ -1,14 +1,16 @@
 # Physical Fog Integration
 
-Physical Fog Integration was deployed to Lambda/IAM and ECS/Fargate with physical
-processing/ingestion flags **false**. See the [consolidated deployment evidence](../../deploy/physical/README.md)
-for immutable image references, rollback, Terraform results and validation boundaries.
-53 local focused cases passed; AdmsDevice HTTP emulation used isolated MySQL.
-The AWS synthetic smoke confirmed one event/result in RDS after natural retry.
-CloudFront, ALB, ECS and the three simulated nodes passed deployment checks.
-**Real ZKTeco hardware and physical ADMS-to-RDS acceptance remain unvalidated.**
-No physical activation or labor calculation is claimed. Evidence is historical;
-no new checks were executed during documentation consolidation.
+Physical Fog Integration is deployed and central physical ingestion/processing is
+now enabled. [Final cloud acceptance](../../deploy/physical/ADMS_CLOUD_VALIDATION.json)
+records HTTP AdmsDevice → SQLite/outbox → AWS → RDS using two fictitious punches,
+duplicate replay and real Docker-network offline/recovery. The three simulators
+remained operational. No labor calculation or real ZKTeco firmware validation.
+The temporary node is stopped, local sync off, central credential revoked (401)
+and plaintext token files removed. Its backend telemetry entry is retained until
+a future authorized registry refresh; see the explicit closure limitation.
+Use the [real-device procedure](../../deploy/physical/CONNECT_REAL_DEVICE.md).
+Earlier disabled-flag instructions below describe safe provisioning defaults,
+not the current central feature-flag state.
 
 ## One pipeline, two device profiles
 

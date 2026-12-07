@@ -1,0 +1,14 @@
+{
+  "status": "blocked_before_apply",
+  "physicalFlagsEnabled": false,
+  "physicalNodeStarted": false,
+  "secretValuesModified": false,
+  "planResult": "No changes; not an activation plan",
+  "cause": "Existing fog-sao-paulo/zkteco-sp-01 entry in fog_auth has no explicit physical devicePolicies; backend registry has no corresponding node. Preparation stopped rather than overwrite existing credentials. The shell continued and generated a no-change plan.",
+  "awsResourceWrites": false,
+  "validationAdmsToRds": "not performed",
+  "nextStep": "Authorize one replacement activation plan using a distinct explicitly authorized physical test identity; add registry entries securely and include an in-place backend service refresh for its injected registry. Review before conditional apply.",
+  "mergeReleaseReadiness": "Physical cloud activation/end-to-end acceptance incomplete; do not claim v0.3.0 final acceptance",
+  "hardwareValidated": false,
+  "supersededBy": "ADMS_CLOUD_VALIDATION.json"
+}
