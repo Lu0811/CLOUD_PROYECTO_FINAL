@@ -2,15 +2,16 @@ import express from 'express'
 import cors from 'cors'
 import { getConfig } from './config/env.js'
 import apiRoutes from './routes/apiRoutes.js'
+import admsRoutes from './routes/admsRoutes.js'
 import { errorHandler } from './middleware/errorHandler.js'
 
-export function createApp() {
+export function createApp({ fogRouter = null } = {}) {
   const config = getConfig()
   const app = express()
 
   app.disable('x-powered-by')
   // Necesario para obtener la IP real detrás de un proxy inverso (límite de intentos).
-  // En cloud (ALB/API Gateway) usar TRUST_PROXY=2 o el número de proxies de la cadena.
+  // En EC2, Nginx se conecta por loopback: usar TRUST_PROXY=loopback.
   if (process.env.TRUST_PROXY) {
     const val = process.env.TRUST_PROXY
     app.set('trust proxy', /^\d+$/.test(val) ? Number(val) : val)
@@ -36,6 +37,17 @@ export function createApp() {
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
   }))
+
+  // Protocolo ADMS/iClock: el reloj ZKTeco envía marcaciones por HTTP (push).
+  // Sin autenticación JWT — el reloj no tiene token. Se monta antes del body
+  // parser JSON porque el reloj envía text/plain.
+  app.use('/iclock', admsRoutes)
+
+  // Machine authentication must run before the staff JWT router and its body parser.
+  if (fogRouter) app.use('/api/fog', (req, res, next) => {
+    if (req.path.startsWith('/v1/monitoring/')) return next()
+    return fogRouter(req, res, next)
+  })
 
   // La importación masiva de asistencias es el cuerpo más grande que se envía.
   app.use(express.json({ limit: '2mb' }))

@@ -14,6 +14,7 @@ export interface BiometricSyncInfo {
 
 export interface BiometricStatus {
   configurado: boolean
+  modoCloud?: boolean
   direccion: string | null
   sincronizacionMinutos: number
   fechaInicio: string | null
@@ -22,6 +23,7 @@ export interface BiometricStatus {
   marcacionesTotales: number
   codigosDesconocidos: number
   observadas: number
+  admsDevices?: AdmsDevice[]
 }
 
 export interface UnknownBiometricCode {
@@ -75,6 +77,19 @@ export interface FoundDevice {
   configurado: boolean
 }
 
+export interface AdmsDevice {
+  id: number
+  serie: string
+  modelo: string | null
+  firmware: string | null
+  ip: string | null
+  pushVersion: string | null
+  ultimoContacto: string | null
+  marcacionesRecibidas: number
+  activo: boolean
+  registradoAt: string
+}
+
 export const biometricService = {
   async getDevice(): Promise<BiometricDevice> {
     return (await request<{ data: BiometricDevice }>('/biometrico/dispositivo')).data
@@ -104,5 +119,16 @@ export const biometricService = {
   },
   async getObserved(): Promise<ObservedPunch[]> {
     return (await request<{ data: ObservedPunch[] }>('/biometrico/observadas')).data
+  },
+
+  // --- Dispositivos ADMS (push cloud) ---
+  async getAdmsDevices(): Promise<AdmsDevice[]> {
+    return (await request<{ data: AdmsDevice[] }>('/biometrico/adms/dispositivos')).data
+  },
+  async toggleAdmsDevice(id: number, activo: boolean): Promise<void> {
+    await request(`/biometrico/adms/dispositivos/${id}`, { method: 'PATCH', body: JSON.stringify({ activo }) })
+  },
+  async deleteAdmsDevice(id: number): Promise<void> {
+    await request(`/biometrico/adms/dispositivos/${id}`, { method: 'DELETE' })
   }
 }

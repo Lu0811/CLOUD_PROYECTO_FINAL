@@ -1,3 +1,6 @@
+import { createFogMonitoringRouter } from './fogMonitoringRoutes.js'
+import { FogMonitoring } from '../fog/monitoring.js'
+import pool from '../config/db.js'
 import { Router } from 'express'
 import * as ctrl from '../controllers/apiControllers.js'
 import { authMiddleware, requireAdmin, requireStaff } from '../middleware/auth.js'
@@ -15,6 +18,14 @@ router.post('/auth/login', ctrl.login)
 // (integración pendiente); el sistema no ofrece marcación web.
 // ─────────────────────────────────────────────────────────────────────
 router.use(authMiddleware, requireStaff)
+
+// Monitoring uses existing staff authentication, including temporary-password gating.
+router.use('/fog/v1/monitoring', createFogMonitoringRouter({ authorize: requireAdmin, getMonitoring: () => {
+  if (process.env.FOG_INGESTION_ENABLED !== 'true') throw new Error('Monitoring disabled')
+  const freshnessMs = Number(process.env.FOG_HEARTBEAT_FRESHNESS_MS || 90000)
+  if (!Number.isSafeInteger(freshnessMs) || freshnessMs < 1000 || freshnessMs > 3600000) throw new Error('Invalid freshness')
+  return new FogMonitoring({ pool, registry: JSON.parse(process.env.FOG_INGESTION_NODE_AUTH_JSON), freshnessMs })
+} }))
 
 // Usuarios y sesión
 router.get('/auth/me', ctrl.getMe)
@@ -64,6 +75,11 @@ router.post('/biometrico/vincular', requireAdmin, ctrl.linkBiometricDevice)
 router.delete('/biometrico/vincular', requireAdmin, ctrl.unlinkBiometricDevice)
 router.get('/biometrico/codigos-desconocidos', ctrl.getBiometricUnknownCodes)
 router.get('/biometrico/observadas', ctrl.getBiometricObserved)
+
+// Dispositivos ADMS (push cloud): relojes que se conectan solos por HTTP
+router.get('/biometrico/adms/dispositivos', requireAdmin, ctrl.listAdmsDevices)
+router.patch('/biometrico/adms/dispositivos/:id', requireAdmin, ctrl.toggleAdmsDevice)
+router.delete('/biometrico/adms/dispositivos/:id', requireAdmin, ctrl.deleteAdmsDevice)
 
 // Asistencia (gestión)
 router.get('/attendance', ctrl.getAttendance)

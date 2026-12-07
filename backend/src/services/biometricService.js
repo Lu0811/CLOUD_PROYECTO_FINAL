@@ -5,6 +5,7 @@ import { discoverDevices } from './biometricDiscovery.js'
 import { createZkClient, toLocalString, ZkDeviceError } from './zkClient.js'
 import { pairPunches, localToMinutes } from './biometricPairing.js'
 import { findOverlappingAttendance } from './attendanceOverlap.js'
+import { listAdmsDevices } from './admsService.js'
 
 // Sincronización con el reloj biométrico ZKTeco. El ID de usuario del reloj es
 // el DNI del trabajador. Ver database/migrations/002_reloj_biometrico.sql.
@@ -315,9 +316,14 @@ export async function getBiometricStatus() {
     leidas: s.marcaciones_leidas, nuevas: s.marcaciones_nuevas, asistencias: s.asistencias_actualizadas,
     desfaseSegundos: s.desfase_reloj_segundos, mensaje: s.mensaje
   }
+  const isCloud = process.env.DEPLOY_MODE === 'cloud'
+  let admsDevices = []
+  try { admsDevices = await listAdmsDevices() } catch { /* table may not exist yet */ }
+
   return {
-    configurado: Boolean(cfg.ip),
+    configurado: Boolean(cfg.ip) || admsDevices.length > 0,
     origen: cfg.origen,
+    modoCloud: isCloud,
     vinculado: linked ? { serie: linked.serie, modelo: linked.modelo, vinculadoPor: linked.vinculadoPor } : null,
     direccion: cfg.ip ? `${cfg.ip}:${cfg.port}` : null,
     sincronizacionMinutos: cfg.syncMinutes,
@@ -326,7 +332,8 @@ export async function getBiometricStatus() {
     ultimaExitosa: mapSync(lastOk),
     marcacionesTotales: Number(counts.total),
     codigosDesconocidos: Number(counts.codigosDesconocidos),
-    observadas: Number(counts.observadas)
+    observadas: Number(counts.observadas),
+    admsDevices
   }
 }
 

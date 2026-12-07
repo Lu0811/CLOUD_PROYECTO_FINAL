@@ -1,0 +1,7 @@
+# Explicit runtime allowlist; excludes legacy agent, tests, local DBs and secrets.
+**
+!package.json
+!src/
+!src/**
+!config/
+!config/workers.example.json

@@ -19,9 +19,6 @@
     "mysql2": "^3.12.0",
     "zkteco-js": "1.7.2"
   },
-  "optionalDependencies": {
-    "serverless-http": "^3.2.0"
-  },
   "engines": {
     "node": ">=20"
   }

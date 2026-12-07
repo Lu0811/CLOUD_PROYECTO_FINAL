@@ -1,5 +1,7 @@
 'use client'
 
+import { FogMonitoringView } from '@/components/FogMonitoringView'
+
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import {
   Bell, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, CreditCard,
@@ -82,6 +84,7 @@ const sidebarGroups: { title: string; items: Section[] }[] = [
     title: 'ADMINISTRACIÓN',
     items: [
       { label: 'Trabajadores', icon: Users, key: 'trabajadores' },
+      { label: 'Monitoreo Fog', icon: Gauge, key: 'fog', adminOnly: true },
       { label: 'Usuarios', icon: ShieldCheck, key: 'usuarios', adminOnly: true },
       { label: 'Datos de la empresa', icon: Building2, key: 'empresa', adminOnly: true },
       { label: 'Configuración', icon: Settings, key: 'configuracion' }
@@ -98,6 +101,7 @@ const titles: Record<string, string> = {
   'resumen-pago': 'Liquidación de Pago',
   trabajadores: 'Maestro de Trabajadores',
   configuracion: 'Configuración General',
+  fog: 'Monitoreo Fog',
   usuarios: 'Usuarios',
   empresa: 'Datos de la empresa'
 }
@@ -2000,6 +2004,8 @@ export default function Page() {
                   <BiometricPanel key={clockKey} isAdmin />
                 </div>
               ) : <div className="ui-alert warn">Solo el administrador puede ver la configuración de relojes.</div>
+            ) : section === 'fog' ? (
+              currentUser.rol === 'Administrador' ? <FogMonitoringView /> : <div className="ui-alert warn">Acceso exclusivo de administración.</div>
             ) : section === 'usuarios' ? (
               currentUser.rol === 'Administrador'
                 ? <UsersView currentUser={currentUser} />

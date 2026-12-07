@@ -11,7 +11,14 @@ try {
 const { createApp } = await import('./app.js')
 const { testConnection } = await import('./config/db.js')
 
-const app = createApp()
+let fogRouter = null
+if (process.env.FOG_INGESTION_ENABLED === 'true') {
+  const { createFogRuntime } = await import('./fog/runtime.js')
+  const { default: pool } = await import('./config/db.js')
+  try { fogRouter = createFogRuntime({ pool, nodeAuthJson: process.env.FOG_INGESTION_NODE_AUTH_JSON }) }
+  catch { console.error('Invalid Fog ingestion configuration'); process.exit(1) }
+}
+const app = createApp({ fogRouter })
 
 // Sin HOST escucha en todas las interfaces. Con HOST=127.0.0.1 el backend solo es
 // accesible desde esta PC y la red entra por Next.js (puerto 3000).
