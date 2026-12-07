@@ -1,0 +1,104 @@
+name: hr-stage6
+services:
+  mysql:
+    image: mysql:8.0.45
+    platform: linux/arm64
+    environment:
+      MYSQL_ROOT_PASSWORD: stage6-isolated-root-only
+    networks: [stage6]
+    tmpfs: [/var/lib/mysql]
+    healthcheck:
+      test: [CMD-SHELL, 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  init:
+    image: hr-stage6-validation:local
+    platform: linux/arm64
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: validation
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: stage6-isolated-root-only
+      TEST_DB_NAME: stage6_runtime_test
+    command: [node, /app/deploy/stage6/init.mjs]
+    depends_on:
+      mysql: {condition: service_healthy}
+    networks: [stage6]
+  backend:
+    image: hr-stage6-backend:local
+    platform: linux/arm64
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    environment:
+      DB_HOST: mysql
+      DB_NAME: stage6_runtime_test
+      DB_USER: stage6_app
+      DB_PASSWORD: stage6-isolated-app-only
+      JWT_SECRET: stage6-local-synthetic-secret-0123456789abcdef
+      FRONTEND_URL: http://localhost:3300
+      TRUST_PROXY: uniquelocal
+      FOG_INGESTION_ENABLED: 'false'
+      FOG_MONITORING_ENABLED: 'true'
+      FOG_INGESTION_NODE_AUTH_JSON: '[{"keyId":"stage6","nodeId":"stage6-synthetic","branchId":"synthetic","deviceIds":["synthetic-clock"],"tokenHashes":["b9a4954cdfe3aa8d71639bd644df2d54e669777870fa9c935e555317521e95b2"]}]'
+    depends_on:
+      init: {condition: service_completed_successfully}
+    networks: [stage6]
+    read_only: true
+    tmpfs: [/tmp]
+    stop_grace_period: 30s
+  frontend:
+    image: hr-stage6-frontend:local
+    platform: linux/arm64
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: /api
+    environment:
+      BACKEND_URL: http://backend:3001
+    ports: ['127.0.0.1:3300:3000']
+    depends_on:
+      backend: {condition: service_healthy}
+    networks: [stage6, web]
+    read_only: true
+    tmpfs: [/tmp, /app/.next/cache]
+    stop_grace_period: 30s
+  regression:
+    profiles: [validation]
+    image: hr-stage6-validation:local
+    platform: linux/arm64
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: stage6-isolated-root-only
+      TEST_DB_NAME: stage6_regression_test
+      DEPLOY_MODE: local
+    command: [node, --test, --test-concurrency=1, test/containerPipeline.test.js, test/cloudLimiter.test.js, test/security.test.js, test/users.test.js, test/company.test.js, test/biometric.test.js, test/sectionSummary.test.js]
+    depends_on:
+      mysql: {condition: service_healthy}
+    networks: [stage6]
+  smoke:
+    profiles: [validation]
+    image: hr-stage6-validation:local
+    platform: linux/arm64
+    command: [node, /app/deploy/stage6/smoke.mjs]
+    depends_on:
+      frontend: {condition: service_healthy}
+    networks: [stage6]
+  proxy-check:
+    profiles: [validation]
+    image: hr-stage6-frontend:local
+    platform: linux/arm64
+    command: [node, /checks/proxy-check.mjs]
+    volumes: ['./deploy/stage6/proxy-check.mjs:/checks/proxy-check.mjs:ro']
+    networks: [stage6]
+networks:
+  stage6:
+    internal: true
+  web: {}

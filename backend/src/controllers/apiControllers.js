@@ -35,17 +35,18 @@ function clientIp(req) {
  */
 async function withLoginLimit(req, res, identifier, action) {
   const keys = [`ip:${clientIp(req)}`, `id:${String(identifier || '').trim().toLowerCase()}`]
-  const blockedKey = keys.find(key => loginLimiter.isBlocked(key))
+  let blockedKey
+  for (const key of keys) if (await loginLimiter.isBlocked(key)) { blockedKey = key; break }
   if (blockedKey) {
-    res.set('Retry-After', String(loginLimiter.retryAfterSeconds(blockedKey)))
+    res.set('Retry-After', String(await loginLimiter.retryAfterSeconds(blockedKey)))
     throw httpError(429, 'Demasiados intentos fallidos. Espera unos minutos antes de volver a intentarlo.', 'TOO_MANY_ATTEMPTS')
   }
   try {
     const result = await action()
-    loginLimiter.reset(keys[1])
+    await loginLimiter.reset(keys[1])
     return result
   } catch (err) {
-    if (err.statusCode === 401 || err.statusCode === 403) keys.forEach(key => loginLimiter.registerFailure(key))
+    if (err.statusCode === 401 || err.statusCode === 403) await Promise.all(keys.map(key => loginLimiter.registerFailure(key)))
     throw err
   }
 }

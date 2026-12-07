@@ -60,7 +60,8 @@ export async function resetTestDatabase() {
       : []
     for (const file of migrations) {
       const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8')
-      if (/\bUSE\s+/i.test(sql)) throw new Error(`La migración ${file} no debe fijar la base con USE`)
+      const statements = sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, '')
+      if (/\bUSE\s+/i.test(statements)) throw new Error(`La migración ${file} no debe fijar la base con USE`)
       await conn.query(sql)
     }
   } finally {

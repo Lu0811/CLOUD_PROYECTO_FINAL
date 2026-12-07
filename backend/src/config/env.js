@@ -26,10 +26,10 @@ export function loadConfig(env = process.env) {
   const errors = []
 
   const jwtSecret = env.JWT_SECRET || ''
-  if (jwtSecret.length < MIN_SECRET_LENGTH) {
-    errors.push(`JWT_SECRET es obligatorio y debe tener al menos ${MIN_SECRET_LENGTH} caracteres`)
-  } else if (KNOWN_PUBLIC_SECRETS.has(jwtSecret)) {
+  if (KNOWN_PUBLIC_SECRETS.has(jwtSecret)) {
     errors.push('JWT_SECRET usa un valor público de ejemplo; genera uno aleatorio (ver backend/.env.example)')
+  } else if (jwtSecret.length < MIN_SECRET_LENGTH) {
+    errors.push(`JWT_SECRET es obligatorio y debe tener al menos ${MIN_SECRET_LENGTH} caracteres`)
   }
 
   const origins = (env.FRONTEND_URL || '')

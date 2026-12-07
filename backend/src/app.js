@@ -1,5 +1,6 @@
 import express from 'express'
 import cors from 'cors'
+import pool from './config/db.js'
 import { getConfig } from './config/env.js'
 import apiRoutes from './routes/apiRoutes.js'
 import { errorHandler } from './middleware/errorHandler.js'
@@ -48,6 +49,16 @@ export function createApp({ fogRouter = null } = {}) {
 
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() })
+  })
+
+  app.get('/api/ready', async (req, res) => {
+    if (app.locals.draining) return res.status(503).json({ status: 'draining' })
+    try {
+      await pool.query({ sql: 'SELECT 1', timeout: 3000 })
+      res.json({ status: 'ready' })
+    } catch {
+      res.status(503).json({ status: 'unavailable' })
+    }
   })
 
   app.use('/api', apiRoutes)
