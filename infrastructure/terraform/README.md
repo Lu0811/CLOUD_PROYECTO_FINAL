@@ -1,5 +1,10 @@
 # Terraform Infrastructure
 
+Current physical integration changes are implemented but unvalidated and disabled
+by default. See [Physical Fog Integration](../../fog/docs/physical-integration.md) for the unified
+pipeline, authorization, technical receipts and future validation/activation.
+The historical stage notes below retain their original validation scope.
+
 This directory contains the Terraform configuration for the HR system's AWS infrastructure.
 
 The current scope is **Stage 1 - Database Infrastructure: RDS deployed and core application validated; migration 009 pending approval**. All thirteen Terraform resources are deployed. The database is initialized through migration 008, and the original local application connects successfully to RDS over verified TLS. Full migration completion remains pending because 009 is unchanged and has a known invalid table reference.

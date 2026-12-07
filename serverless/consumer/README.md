@@ -1,5 +1,10 @@
 # Stage 5.2 — authoritative synthetic processing
 
+Current physical integration changes are implemented but unvalidated and disabled
+by default. See [Physical Fog Integration](../../fog/docs/physical-integration.md) for the unified
+pipeline, authorization, technical receipts and future validation/activation.
+The historical stage notes below retain their original validation scope.
+
 Implemented and tested locally only. No AWS deployment, plan/apply, state mutation,
 RDS connection or migration was executed. No Stage 5.3/6 implementation is included.
 
@@ -23,8 +28,9 @@ undetermined, with explicit reason, rule/catalog version and processing timestam
 It deliberately does not reuse the preliminary result as truth, infer punch ordering,
 pair shifts, assign salary or calculate authoritative lateness. The result is final
 for this isolated synthetic validation scope, not a real HR attendance calculation.
-Unknown workers, invalid direction/time and real-data processing produce auditable
-failed outcomes. Real workers are never invented or mapped from demo IDs.
+In the synthetic rule, unknown workers and invalid direction/time produce auditable
+failed outcomes. Explicitly authorized physical events use the separate
+`physical-receipt-v1` rule when enabled, with unresolved workers retained for review. Real workers are never invented or mapped from demo IDs.
 
 Migration 012 adds fog_processing_results (one PK/FK result per canonical event),
 JSON result, rule version, outcome and timestamp. Apply 010 -> 011 -> 012 only after

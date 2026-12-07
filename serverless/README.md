@@ -1,5 +1,10 @@
 # Stage 5.1 — queue-backed ingestion
 
+Current physical integration changes are implemented but unvalidated and disabled
+by default. See [Physical Fog Integration](../fog/docs/physical-integration.md) for the unified
+pipeline, authorization, technical receipts and future validation/activation.
+The historical stage notes below retain their original validation scope.
+
 Implemented locally only. No AWS API write, Terraform plan/apply/state change,
 RDS connection or migration was performed. Stage 5.2/5.3/5.4 and Stage 6 remain future work.
 
