@@ -57,5 +57,8 @@ test('strict timestamp conversion rejects normalization, unsupported zones and i
   for (const value of ['2026-02-30 08:00:00', '2026-12-07 24:00:00', '2026-13-01 08:00:00']) {
     assert.throws(() => normalizeTimestamp(value, 'America/Lima'), { code: 'INVALID_EVENT' })
   }
-  assert.throws(() => normalizeTimestamp('2026-12-07 08:00:00', 'Europe/London'), { code: 'INVALID_EVENT' })
+  // Additional timezones are supported for physical device integration.
+  assert.equal(normalizeTimestamp('2026-12-07 08:00:00', 'America/Sao_Paulo'), '2026-12-07T11:00:00.000Z')
+  assert.equal(normalizeTimestamp('2026-12-07 08:00:00', 'Europe/London'), '2026-12-07T08:00:00.000Z')
+  assert.throws(() => normalizeTimestamp('2026-12-07 08:00:00', 'Invalid/Zone'), { code: 'INVALID_EVENT' })
 })

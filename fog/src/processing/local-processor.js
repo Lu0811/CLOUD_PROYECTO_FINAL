@@ -1,3 +1,4 @@
+import { authorizeDeviceEvent, normalizeDevicePolicies } from '../contracts/device-policy.js'
 import { normalizeEvent, EventValidationError } from '../contracts/event.js'
 import { normalizeTimestamp } from '../contracts/timestamp.js'
 import { validateCatalog } from './catalog.js'
@@ -7,9 +8,10 @@ const seconds = time => time.split(':').map(Number).reduce((sum, value, index) =
 
 /** Preliminary classification only. No backend imports, shift pairing or payroll rules. */
 export class LocalProcessor {
-  constructor({ store, nodeId, branchId, deviceId, timezone, catalog }) {
+  constructor({ store, nodeId, branchId, deviceId, timezone, catalog, devicePolicy }) {
     this.store = store
     this.identity = { nodeId, branchId, deviceId, timezone }
+    this.policy = devicePolicy || normalizeDevicePolicies({ deviceIds: [deviceId], devicePolicies: [{ deviceId, origin: 'simulated', timezone }] })[0]
     this.catalog = validateCatalog(catalog)
     this.workers = new Map(this.catalog.workers.map(worker => [worker.id, worker]))
   }
@@ -31,6 +33,8 @@ export class LocalProcessor {
     if (event.branchId !== branchId) return rejected('BRANCH_ID_MISMATCH')
     if (event.deviceId !== deviceId) return rejected('DEVICE_ID_MISMATCH')
     if (event.sourceTimezone !== timezone) return rejected('TIMEZONE_MISMATCH')
+    try { authorizeDeviceEvent(event, { nodeId, branchId, devicePolicies: [this.policy] }) }
+    catch { return rejected('DEVICE_POLICY_MISMATCH') }
     const worker = this.workers.get(event.workerId)
     if (!worker) return rejected('UNKNOWN_WORKER', 'unknown_worker')
     const direction = event.payload.direction

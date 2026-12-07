@@ -3,9 +3,10 @@ import { canonicalJson } from '../../../fog/src/contracts/event.js'
 const iso = value => value instanceof Date ? value.toISOString() : new Date(String(value).replace(' ', 'T') + 'Z').toISOString()
 
 export class MysqlFogRepository {
-  constructor({ pool, clock = () => new Date(), processEvent = null }) { this.pool = pool; this.clock = clock; this.processEvent = processEvent }
+  constructor({ pool, clock = () => new Date(), processEvent = null, authorizeEvent = null }) { this.pool = pool; this.clock = clock; this.processEvent = processEvent; this.authorizeEvent = authorizeEvent }
 
   async accept(record) {
+    if (this.authorizeEvent) record = { ...record, authorizedOrigin: this.authorizeEvent(record.envelope).origin }
     const c = await this.pool.getConnection()
     const e = record.envelope
     try {
@@ -34,7 +35,7 @@ export class MysqlFogRepository {
              simulated, receipt_id, ingested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [e.eventId, Buffer.from(record.sourceKey, 'hex'), e.nodeId, e.branchId, e.deviceId, e.workerId, e.sourceId,
             e.contractVersion, e.occurredAt, e.occurredAtUtc, canonicalJson(e), record.payloadHash, record.contentHash,
-            record.resultJson, e.payload.simulated === true ? 1 : 0, receiptId, acceptedAt.slice(0, -1).replace('T', ' ')])
+            record.resultJson, (record.authorizedOrigin ? record.authorizedOrigin === 'simulated' : e.payload.simulated === true) ? 1 : 0, receiptId, acceptedAt.slice(0, -1).replace('T', ' ')])
           await c.execute('INSERT INTO fog_event_identifiers (event_id, canonical_event_id) VALUES (?, ?)', [e.eventId, e.eventId])
           const processing = this.processEvent ? await this.processEvent(c, e.eventId, record) : null
           await c.commit()

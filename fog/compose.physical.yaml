@@ -1,0 +1,51 @@
+name: hr-fog-physical
+
+# Independent project: never combine with the deployed simulator compose files.
+# See docs/physical-integration.md. No cloud synchronization by default.
+services:
+  sao-paulo:
+    image: ${FOG_IMAGE:-hr-fog:physical}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    init: true
+    command: ["serve"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=16m
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 128
+    stop_grace_period: 10s
+    healthcheck:
+      test: ["CMD", "node", "src/cli.js", "health"]
+      interval: 10s
+      timeout: 8s
+      start_period: 3s
+      retries: 3
+    ports:
+      - "${FOG_ADMS_BIND_IP:?Set the host LAN interface IP}:${FOG_ADMS_PORT:-8080}:8080"
+    environment:
+      FOG_NODE_ID: fog-sao-paulo
+      FOG_BRANCH_ID: sao-paulo
+      FOG_DEVICE_ID: zkteco-sp-01
+      FOG_DEVICE_TYPE: physical
+      FOG_DB_PATH: /data/events.sqlite
+      FOG_TIMEZONE: America/Sao_Paulo
+      FOG_ADMS_SERIAL: ${FOG_ADMS_SERIAL:?Set the authorized clock SN}
+      FOG_ADMS_ALLOWED_IPS: ${FOG_ADMS_ALLOWED_IPS:?Set authorized clock source IPs}
+      FOG_ADMS_PORT: "8080"
+      FOG_SYNC_ENABLED: ${FOG_SYNC_ENABLED:-false}
+      FOG_PHYSICAL_SYNC_ENABLED: ${FOG_PHYSICAL_SYNC_ENABLED:-false}
+      FOG_SYNC_URL: ${FOG_SYNC_URL:-}
+      FOG_SYNC_TOKEN_FILE: /run/secrets/node.token
+      FOG_TELEMETRY_URL: ${FOG_TELEMETRY_URL:-}
+    volumes:
+      - sao-paulo-data:/data
+    # Create a protected token file outside Git before future cloud activation.
+    # Mount it via a private override at /run/secrets/node.token:ro.
+volumes:
+  sao-paulo-data:

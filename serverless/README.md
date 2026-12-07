@@ -1,5 +1,18 @@
 # Stage 5.1 — queue-backed ingestion
 
+Latest acceptance: [ADMS emulated end-to-end in AWS](../deploy/physical/ADMS_CLOUD_VALIDATION.json). Central
+physical flags are enabled; the temporary node is stopped and its central token
+revoked. Hardware interoperability remains pending. Older activation-off notes
+below retain their historical/default scope.
+
+Current deployment status: [consolidated Physical Fog evidence](../deploy/physical/README.md).
+Lambda/IAM and ECS deployed; physical flags remain off. Real hardware and physical
+ADMS-to-RDS acceptance are pending. Earlier stage notes below are historical.
+
+Physical integration is deployed with physical activation disabled. See [Physical Fog Integration](../fog/docs/physical-integration.md) for the unified
+pipeline, authorization, technical receipts and future validation/activation.
+The historical stage notes below retain their original validation scope.
+
 Implemented locally only. No AWS API write, Terraform plan/apply/state change,
 RDS connection or migration was performed. Stage 5.2/5.3/5.4 and Stage 6 remain future work.
 

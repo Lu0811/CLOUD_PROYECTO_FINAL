@@ -1,3 +1,4 @@
+import { authorizeDeviceEvent, normalizeDevicePolicies } from '../../../fog/src/contracts/device-policy.js'
 import { INGESTION_VERSION, MAX_BATCH_SIZE, validateSubmission } from '../../../fog/src/contracts/ingestion.js'
 
 export class IngestionError extends Error {
@@ -6,7 +7,7 @@ export class IngestionError extends Error {
 
 /** Transport/database-neutral core. Repository.accept resolves only after COMMIT. */
 export class FogIngestionService {
-  constructor({ repository }) { this.repository = repository }
+  constructor({ repository, physicalEnabled = false }) { this.repository = repository; this.physicalEnabled = physicalEnabled }
 
   async ingestBatch(batch, actor) {
     if (batch?.contractVersion !== INGESTION_VERSION || !Array.isArray(batch.events) ||
@@ -25,6 +26,16 @@ export class FogIngestionService {
       if (e.nodeId !== actor.nodeId || e.branchId !== actor.branchId || !actor.deviceIds.includes(e.deviceId)) {
         results.push({ index, eventId, status: 'rejected', code: 'NODE_SCOPE_MISMATCH', retryable: false }); continue
       }
+      let policy
+      try {
+        policy = authorizeDeviceEvent(e, { ...actor, devicePolicies: normalizeDevicePolicies(actor) })
+      } catch {
+        results.push({ index, eventId, status: 'rejected', code: 'DEVICE_POLICY_MISMATCH', retryable: false, blocked: true }); continue
+      }
+      if (policy.origin === 'physical' && !this.physicalEnabled) {
+        results.push({ index, eventId, status: 'rejected', code: 'PHYSICAL_INGESTION_DISABLED', retryable: false, blocked: true }); continue
+      }
+      record.authorizedOrigin = policy.origin
       try {
         const result = await this.repository.accept(record)
         if (result.conflict) {

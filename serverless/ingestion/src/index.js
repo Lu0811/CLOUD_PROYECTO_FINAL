@@ -5,6 +5,7 @@ const options = { region: process.env.AWS_REGION, maxAttempts: 2 }
 const sqs = new SQSClient(options), secrets = new SecretsManagerClient(options)
 let cache, expires = 0
 export const handler = createHandler({
+  physicalEnabled: () => process.env.FOG_PHYSICAL_INGESTION_ENABLED === 'true',
   enabled: () => process.env.FOG_INGESTION_ENABLED === 'true',
   loadRegistry: async () => {
     if (cache && Date.now() < expires) return cache

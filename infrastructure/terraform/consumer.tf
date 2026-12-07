@@ -82,7 +82,7 @@ resource "aws_vpc_endpoint" "fog_secrets" {
   private_dns_enabled = true
   subnet_ids          = [aws_subnet.fog_private["a"].id]
   security_group_ids  = [aws_security_group.fog_secrets_endpoint.id]
-  policy              = jsonencode({ Version = "2012-10-17", Statement = concat([{ Effect = "Allow", Principal = "*", Action = "secretsmanager:GetSecretValue", Resource = aws_secretsmanager_secret.fog_database.arn, Condition = { ArnEquals = { "aws:PrincipalArn" = concat([aws_iam_role.fog_consumer.arn], [for role in aws_iam_role.fog_automation : role.arn]) } } }], local.ec2_present ? [{ Effect = "Allow", Principal = "*", Action = "secretsmanager:GetSecretValue", Resource = aws_secretsmanager_secret.backend.arn, Condition = { ArnEquals = { "aws:PrincipalArn" = aws_iam_role.app[0].arn } } }] : [], local.containers_prepare ? [{ Effect = "Allow", Principal = "*", Action = "secretsmanager:GetSecretValue", Resource = [aws_secretsmanager_secret.backend.arn, aws_secretsmanager_secret.containers_registry[0].arn], Condition = { ArnEquals = { "aws:PrincipalArn" = aws_iam_role.containers_execution["backend"].arn } } }] : []) })
+  policy              = jsonencode({ Version = "2012-10-17", Statement = concat([{ Effect = "Allow", Principal = "*", Action = "secretsmanager:GetSecretValue", Resource = aws_secretsmanager_secret.fog_database.arn, Condition = { ArnEquals = { "aws:PrincipalArn" = concat([aws_iam_role.fog_consumer.arn], [for role in aws_iam_role.fog_automation : role.arn]) } } }], [{ Effect = "Allow", Principal = "*", Action = "secretsmanager:GetSecretValue", Resource = aws_secretsmanager_secret.fog_auth.arn, Condition = { ArnEquals = { "aws:PrincipalArn" = [aws_iam_role.fog_consumer.arn, aws_iam_role.fog_automation["reconciliation"].arn] } } }], local.ec2_present ? [{ Effect = "Allow", Principal = "*", Action = "secretsmanager:GetSecretValue", Resource = aws_secretsmanager_secret.backend.arn, Condition = { ArnEquals = { "aws:PrincipalArn" = aws_iam_role.app[0].arn } } }] : [], local.containers_prepare ? [{ Effect = "Allow", Principal = "*", Action = "secretsmanager:GetSecretValue", Resource = [aws_secretsmanager_secret.backend.arn, aws_secretsmanager_secret.containers_registry[0].arn], Condition = { ArnEquals = { "aws:PrincipalArn" = aws_iam_role.containers_execution["backend"].arn } } }] : []) })
 }
 resource "aws_cloudwatch_log_group" "fog_consumer" {
   name              = "/aws/lambda/${local.name_prefix}-fog-consumer"
@@ -96,7 +96,7 @@ resource "aws_iam_role_policy" "fog_consumer" {
   role = aws_iam_role.fog_consumer.id
   policy = jsonencode({ Version = "2012-10-17", Statement = [
     { Effect = "Allow", Action = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"], Resource = aws_sqs_queue.fog_ingestion.arn },
-    { Effect = "Allow", Action = ["secretsmanager:GetSecretValue"], Resource = aws_secretsmanager_secret.fog_database.arn },
+    { Effect = "Allow", Action = ["secretsmanager:GetSecretValue"], Resource = [aws_secretsmanager_secret.fog_database.arn, aws_secretsmanager_secret.fog_auth.arn] },
     { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.fog_consumer.arn}:*" },
     { Effect = "Allow", Action = ["ec2:DescribeNetworkInterfaces", "ec2:DescribeSubnets"], Resource = "*" },
     { Effect = "Allow", Action = ["ec2:CreateNetworkInterface"], Resource = "*" },
@@ -120,9 +120,12 @@ resource "aws_lambda_function" "fog_consumer" {
   }
   environment {
     variables = {
-      FOG_DB_SECRET_ARN = aws_secretsmanager_secret.fog_database.arn
-      RDS_HOST          = aws_db_instance.main.address
-      RDS_DATABASE      = var.rds_database_name
+      FOG_DB_SECRET_ARN               = aws_secretsmanager_secret.fog_database.arn
+      FOG_AUTH_SECRET_ARN             = aws_secretsmanager_secret.fog_auth.arn
+      FOG_INGESTION_QUEUE_ARN         = aws_sqs_queue.fog_ingestion.arn
+      FOG_PHYSICAL_PROCESSING_ENABLED = tostring(var.fog_physical_processing_enabled)
+      RDS_HOST                        = aws_db_instance.main.address
+      RDS_DATABASE                    = var.rds_database_name
     }
   }
   depends_on = [aws_iam_role_policy.fog_consumer, aws_vpc_endpoint.fog_secrets]

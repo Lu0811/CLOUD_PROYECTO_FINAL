@@ -1,0 +1,14 @@
+{
+  "scope": "Image references only; rollback requires a fresh reviewed Terraform plan. Old task-definition revisions may be inactive.",
+  "region": "us-east-1",
+  "images": {
+    "backend": {
+      "deployed": "267278679787.dkr.ecr.us-east-1.amazonaws.com/hr-project-dev-backend@sha256:3337c49f8c3c9913b2166c86ef990ce9e0f162cc09dd85569aee222176ce4289",
+      "rollback": "267278679787.dkr.ecr.us-east-1.amazonaws.com/hr-project-dev-backend@sha256:5a204ac59ca14eedafd873edf038997a960c7634425b694088e83a2abd53b94a"
+    },
+    "frontend": {
+      "deployed": "267278679787.dkr.ecr.us-east-1.amazonaws.com/hr-project-dev-frontend@sha256:1eedfff28e5b47e455e294b91d386699094171401b36f5a4b0bd668b068e4dab",
+      "rollback": "267278679787.dkr.ecr.us-east-1.amazonaws.com/hr-project-dev-frontend@sha256:5d89a4b9162fdc5c901ae1dcdd112730796650e00a2f6ac631f206a517c3143d"
+    }
+  }
+}

@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 const root = fileURLToPath(new URL('../../', import.meta.url)), build = join(root, 'serverless/build'), stage = join(build, 'stage')
 rmSync(stage, { recursive: true, force: true }); mkdirSync(stage, { recursive: true })
 const files = ['backend/package.json','serverless/ingestion/package.json','serverless/ingestion/package-lock.json','serverless/ingestion/src',
-  'backend/src/fog/node-auth.js','backend/src/fog/ingestion-service.js','fog/package.json','fog/src/contracts/event.js','fog/src/contracts/ingestion.js']
+  'backend/src/fog/node-auth.js','backend/src/fog/ingestion-service.js','fog/package.json','fog/src/contracts/event.js','fog/src/contracts/ingestion.js','fog/src/contracts/timestamp.js','fog/src/contracts/device-policy.js','fog/src/contracts/physical.js']
 for (const file of files) { mkdirSync(join(stage,file,'..'),{recursive:true});cpSync(join(root,file),join(stage,file),{recursive:true}) }
 execFileSync('npm',['ci','--omit=dev','--ignore-scripts','--no-audit','--no-fund'],{cwd:join(stage,'serverless/ingestion'),stdio:'inherit'})
 execFileSync('python3',['-c',`import pathlib,zipfile

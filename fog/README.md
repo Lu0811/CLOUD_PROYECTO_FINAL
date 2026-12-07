@@ -1,4 +1,16 @@
-# Fog Computing — Stages 4.2–4.7
+# Fog Computing — simulation and physical integration
+
+Latest acceptance: [ADMS emulated end-to-end in AWS](../deploy/physical/ADMS_CLOUD_VALIDATION.json). Central
+physical flags are enabled; the temporary node is stopped and its central token
+revoked. Hardware interoperability remains pending. Older activation-off notes
+below retain their historical/default scope.
+
+Current deployment status: [consolidated Physical Fog evidence](../deploy/physical/README.md).
+Lambda/IAM and ECS deployed; physical flags remain off. Real hardware and physical
+ADMS-to-RDS acceptance are pending. Earlier stage notes below are historical.
+
+Physical integration is deployed; physical activation remains disabled. See [Physical Fog Integration](docs/physical-integration.md) for its
+contract, durable ACKs, authorization, activation gates and pending verification.
 
 This independent package provides deterministic device simulation, preliminary local
 processing, SQLite persistence, a transactional outbox and three isolated Docker
@@ -20,9 +32,9 @@ legacy MySQL-dependent entry point and is **not** used by this package or its te
 ## Device adapters and simulation — Stage 4.3
 
 `DeviceAdapter` defines `read(options)` and `close()`. Adapters do not know about
-SQLite, processing or cloud transport. `SimulatedDevice` returns the existing
-version 1 event envelope. A future physical ZKTeco adapter can implement the same
-boundary; it is not implemented or invoked now. A physical record with no reliable
+cloud transport or labor rules. `SimulatedDevice` returns the existing
+version 1 event envelope. The physical ZKTeco push adapter invokes an injected
+durable receiver and acknowledges only after the SQLite transaction commits. A physical record with no reliable
 entry/exit indication must report `unknown`, never infer alternating punches here.
 
 The simulator uses only `worker-demo-*` identifiers and synthetic metadata. There

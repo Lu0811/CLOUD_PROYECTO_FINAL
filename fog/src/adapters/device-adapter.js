@@ -1,7 +1,8 @@
 import { requiredText } from '../contracts/event.js'
 
 /** Adapter boundary: read(options) -> version 1 source events; close() -> cleanup.
- * Device adapters must not access SQLite, authoritative business rules or transport.
+ * Push adapters may invoke an injected durable receiver; they never own storage,
+ * authoritative business rules or cloud transport.
  * A future physical adapter can report unknown direction rather than guessing it.
  */
 export class DeviceAdapter {

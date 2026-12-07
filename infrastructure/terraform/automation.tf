@@ -62,7 +62,9 @@ resource "aws_iam_role_policy" "fog_automation" {
     { Effect = "Allow", Action = ["ec2:DescribeNetworkInterfaces", "ec2:DescribeSubnets"], Resource = "*" },
     { Effect = "Allow", Action = ["ec2:CreateNetworkInterface"], Resource = "*" },
     { Effect = "Allow", Action = ["ec2:DeleteNetworkInterface", "ec2:AssignPrivateIpAddresses", "ec2:UnassignPrivateIpAddresses"], Resource = "*" }
-  ]) })
+    ], each.key == "reconciliation" ? [
+    { Effect = "Allow", Action = ["secretsmanager:GetSecretValue"], Resource = aws_secretsmanager_secret.fog_auth.arn }
+  ] : []) })
 }
 resource "aws_lambda_function" "fog_automation" {
   for_each                       = local.fog_automation_handlers
@@ -81,7 +83,7 @@ resource "aws_lambda_function" "fog_automation" {
     security_group_ids = [aws_security_group.fog_consumer.id]
   }
   environment {
-    variables = { FOG_DB_SECRET_ARN = aws_secretsmanager_secret.fog_database.arn, RDS_HOST = aws_db_instance.main.address, RDS_DATABASE = var.rds_database_name, FOG_DLQ_ARN = aws_sqs_queue.fog_dlq.arn, FOG_MONITORED_NODE_IDS = jsonencode(var.fog_monitored_node_ids), RECONCILIATION_LIMIT = "50" }
+    variables = merge(each.key == "reconciliation" ? { FOG_AUTH_SECRET_ARN = aws_secretsmanager_secret.fog_auth.arn, FOG_PHYSICAL_PROCESSING_ENABLED = tostring(var.fog_physical_processing_enabled) } : {}, { FOG_DB_SECRET_ARN = aws_secretsmanager_secret.fog_database.arn, RDS_HOST = aws_db_instance.main.address, RDS_DATABASE = var.rds_database_name, FOG_DLQ_ARN = aws_sqs_queue.fog_dlq.arn, FOG_MONITORED_NODE_IDS = jsonencode(var.fog_monitored_node_ids), RECONCILIATION_LIMIT = "50" })
   }
   depends_on = [aws_iam_role_policy.fog_automation]
 }

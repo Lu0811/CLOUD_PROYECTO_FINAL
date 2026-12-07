@@ -1,9 +1,10 @@
 import { validateSubmission } from '../../../fog/src/contracts/ingestion.js'
-export function createConsumer({ getRepository, logger = () => {} }) {
+export function createConsumer({ getRepository, sourceArn, logger = () => {} }) {
   return async (batch, context = {}) => {
     const batchItemFailures = []
     for (const message of batch.Records || []) {
       try {
+        if (sourceArn && message.eventSourceARN !== sourceArn) throw new Error('WRONG_QUEUE')
         if (context.getRemainingTimeInMillis && context.getRemainingTimeInMillis() < 5000) throw new Error('BUDGET')
         if (typeof message.body !== 'string' || Buffer.byteLength(message.body) > 1048576) throw new Error('INVALID_MESSAGE')
         const body = JSON.parse(message.body)

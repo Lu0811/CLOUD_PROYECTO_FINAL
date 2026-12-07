@@ -1,0 +1,192 @@
+{
+  "validatedAtUtc": "2026-12-07T07:09:53.898686+00:00",
+  "branch": "feature/fog-device-integration",
+  "head": "303e192",
+  "baseline": "v0.2.0",
+  "candidateHasUncommittedCorrections": true,
+  "reusedBaselineEvidence": [
+    "deploy/stage5/ACTIVATION_CHECKPOINT.md",
+    "deploy/stage6/STAGE64_CUTOVER.json"
+  ],
+  "tests": [
+    {
+      "scope": "Fog physical HTTP/SQLite, affected contracts/storage/simulator/sync/CLI, ingestion and consumer units",
+      "tests": 50,
+      "pass": 50,
+      "fail": 0
+    },
+    {
+      "scope": "AdmsDevice HTTP -> durable SQLite/outbox -> ingestion -> emulated queue -> consumer -> isolated MySQL",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    {
+      "scope": "Existing synthetic consumer transactions/idempotency/replay regression",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    {
+      "scope": "Existing reconciliation and DLQ archival regression",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  ],
+  "uniqueCasesPassed": 53,
+  "initialPhysicalIntegrationPassedBeforeHttpExtension": true,
+  "frontendBuild": {
+    "command": "NEXT_TELEMETRY_DISABLED=1 npm run build",
+    "executions": 1,
+    "exitCode": 0,
+    "typescript": "passed"
+  },
+  "lambdaArtifacts": {
+    "ingestion": {
+      "bytes": 2617567,
+      "sha256": "0478f608901ac8825704aaf2985017ff0ccdb402e7469323ee1a7af403820740",
+      "contracts": [
+        "fog/src/contracts/event.js",
+        "fog/src/contracts/ingestion.js",
+        "fog/src/contracts/physical.js",
+        "fog/src/contracts/device-policy.js",
+        "fog/src/contracts/timestamp.js"
+      ],
+      "relativeImports": "resolved",
+      "zipIntegrity": "passed"
+    },
+    "consumer": {
+      "bytes": 3061739,
+      "sha256": "9675a2f003e6724f3d2012396220efbe215ad368648901c27c9bf3883aa37b3d",
+      "contracts": [
+        "fog/src/contracts/event.js",
+        "fog/src/contracts/ingestion.js",
+        "fog/src/contracts/physical.js",
+        "fog/src/contracts/device-policy.js",
+        "fog/src/contracts/timestamp.js"
+      ],
+      "relativeImports": "resolved",
+      "zipIntegrity": "passed"
+    }
+  },
+  "docker": {
+    "project": "hr-fog-physical",
+    "bind": "192.0.2.10",
+    "physicalSync": false,
+    "persistentVolume": true,
+    "snAndIpRequired": true
+  },
+  "terraform": {
+    "validate": "passed",
+    "initialSandboxProviderHandshakeFailure": "Resolved by running outside sandbox; no infrastructure issue",
+    "planExecutions": 1,
+    "planExitCode": 2,
+    "account": "267278679787",
+    "region": "us-east-1",
+    "sha256": "021a2d35bcea31c3dee0e795b73cc0fedf791405e2f00c6d0659f33c98d6f0d5",
+    "create": 0,
+    "update": 7,
+    "delete": 0,
+    "replace": 0,
+    "changes": [
+      {
+        "address": "aws_iam_role_policy.fog_automation[\"reconciliation\"]",
+        "actions": [
+          "update"
+        ],
+        "attributesChanged": [
+          "policy"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.fog_consumer",
+        "actions": [
+          "update"
+        ],
+        "attributesChanged": [
+          "policy"
+        ]
+      },
+      {
+        "address": "aws_lambda_function.fog_automation[\"dlq\"]",
+        "actions": [
+          "update"
+        ],
+        "attributesChanged": [
+          "last_modified",
+          "source_code_hash"
+        ]
+      },
+      {
+        "address": "aws_lambda_function.fog_automation[\"reconciliation\"]",
+        "actions": [
+          "update"
+        ],
+        "attributesChanged": [
+          "environment",
+          "last_modified",
+          "source_code_hash"
+        ]
+      },
+      {
+        "address": "aws_lambda_function.fog_consumer",
+        "actions": [
+          "update"
+        ],
+        "attributesChanged": [
+          "environment",
+          "last_modified",
+          "source_code_hash"
+        ]
+      },
+      {
+        "address": "aws_lambda_function.fog_ingestion",
+        "actions": [
+          "update"
+        ],
+        "attributesChanged": [
+          "environment",
+          "last_modified",
+          "source_code_hash"
+        ]
+      },
+      {
+        "address": "aws_vpc_endpoint.fog_secrets",
+        "actions": [
+          "update"
+        ],
+        "attributesChanged": [
+          "policy"
+        ]
+      }
+    ],
+    "physicalProcessingEnabled": false,
+    "physicalIngestionEnabled": false,
+    "secretValuesChanged": false,
+    "iamAddedAccess": "GetSecretValue on existing fog_auth for consumer and reconciliation only",
+    "refreshObservations": {
+      "aws_db_instance.main": "latest_restorable_time advanced; no planned RDS change",
+      "aws_instance.app[0]": "observed stopped, consistent with Stage 6 cutover; no planned EC2 change"
+    },
+    "artifactSourceCodeHashesVerified": true,
+    "applied": false
+  },
+  "corrections": [
+    {
+      "file": "serverless/consumer/test/physical-integration.test.js",
+      "reason": "Exercise HTTP AdmsDevice and durable SQLite/outbox before central processing instead of constructing the primary event directly"
+    },
+    {
+      "file": "infrastructure/terraform/automation.tf",
+      "reason": "Keep existing DLQ role policy unchanged; grant fog_auth only to reconciliation"
+    }
+  ],
+  "limits": [
+    "No physical ZKTeco/firmware validation",
+    "Cloud API Gateway/Lambda/SQS and RDS writes not exercised; queue is emulated and database is disposable local MySQL",
+    "Physical activation remains disabled; real SN/IP/token/registries must be configured before authorized activation",
+    "Backend/frontend container images were not built/published; monitoring changes need the existing Stage 6 release process",
+    "No apply/destroy, deployment, resource mutation or Git mutation performed"
+  ]
+}

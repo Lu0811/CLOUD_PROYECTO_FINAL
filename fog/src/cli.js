@@ -5,6 +5,8 @@ import { setTimeout } from 'node:timers/promises'
 import { loadConfig } from './config.js'
 import { SqliteStore } from './storage/sqlite-store.js'
 import { SimulatedDevice, SIMULATION_SCENARIOS } from './adapters/simulated-device.js'
+import { AdmsDevice } from './adapters/adms-device.js'
+import { PhysicalReceiver } from './processing/physical-receiver.js'
 import { LocalProcessor } from './processing/local-processor.js'
 import { FogAgent } from './agent.js'
 import { HttpSyncAdapter } from './sync/http-adapter.js'
@@ -71,21 +73,35 @@ async function main() {
         }
       })()
     }
-    const adapter = new SimulatedDevice({ ...config, workers: config.catalog.workers.map(worker => worker.id) })
-    const processor = new LocalProcessor({ ...config, store })
+    const workerIds = config.catalog?.workers.map(worker => worker.id) || []
+    let adapter
+    if (config.deviceType === 'physical') {
+      const receiver = new PhysicalReceiver({ ...config, store })
+      adapter = new AdmsDevice({ ...config, port: config.admsPort, receiveBatch: events => receiver.receive(events), logger: log })
+    } else {
+      adapter = new SimulatedDevice({ ...config, workers: workerIds })
+    }
+    const processor = config.deviceType === 'simulated' ? new LocalProcessor({ ...config, store }) : null
     agent = new FogAgent({ adapter, processor, store, logger: log })
+    if (config.deviceType === 'physical') {
+      if (!['serve', 'poll'].includes(command)) throw new TypeError('Physical devices require serve or poll')
+      await adapter.start()
+    }
     if (['once', 'generate'].includes(command)) {
       await agent.runOnce({ ...options, signal: abort.signal })
     } else {
-      log({ event: 'ready', mode: command, storage: store.getCounters(), cloudSync: config.sync.enabled ? 'enabled' : 'disabled', delivery: store.getSyncCounters() })
-      // serve remains idle for explicit CLI generation. poll rereads a fixed deterministic device history.
-      if (command === 'poll') await agent.runOnce({ ...options, signal: abort.signal })
+      log({ event: 'ready', mode: command, deviceType: config.deviceType, storage: store.getCounters(), cloudSync: config.sync.enabled ? 'enabled' : 'disabled', delivery: store.getSyncCounters() })
+      if (config.deviceType === 'simulated' && command === 'poll') await agent.runOnce({ ...options, signal: abort.signal })
       while (!abort.signal.aborted) {
         try { await setTimeout(config.pollIntervalMs, undefined, { signal: abort.signal }) } catch (error) {
           if (error.name !== 'AbortError') throw error
           break
         }
-        if (command === 'poll' && !abort.signal.aborted) await agent.runOnce({ ...options, signal: abort.signal })
+        if (!abort.signal.aborted) {
+          if (config.deviceType === 'simulated' && command === 'poll') {
+            await agent.runOnce({ ...options, signal: abort.signal })
+          }
+        }
       }
       log({ event: 'shutdown', storage: store.getCounters() })
     }

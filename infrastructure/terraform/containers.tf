@@ -289,6 +289,8 @@ resource "aws_ecs_service" "containers" {
   name                               = each.key
   cluster                            = aws_ecs_cluster.containers[0].id
   task_definition                    = aws_ecs_task_definition.containers[each.key].arn
+  force_new_deployment                = each.key == "backend" && var.fog_registry_revision != ""
+  triggers                           = each.key == "backend" && var.fog_registry_revision != "" ? { registry_revision = var.fog_registry_revision } : {}
   desired_count                      = 1
   launch_type                        = "FARGATE"
   platform_version                   = "1.4.0"
