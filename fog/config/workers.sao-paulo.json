@@ -1,0 +1,8 @@
+{
+  "catalogVersion": 1,
+  "workers": [
+    { "id": "worker-demo-1001", "schedule": { "entryTime": "08:00:00", "toleranceMinutes": 5 } },
+    { "id": "worker-demo-1002", "schedule": { "entryTime": "08:00:00", "toleranceMinutes": 5 } },
+    { "id": "worker-demo-1003", "schedule": { "entryTime": "09:00:00", "toleranceMinutes": 10 } }
+  ]
+}

@@ -1,0 +1,59 @@
+name: hr-fog-physical
+
+# São Paulo node: physical ZKTeco device via ADMS push protocol.
+# Run alongside compose.yaml (the three simulated nodes) or standalone.
+#
+# Usage:
+#   docker compose -f compose.yaml -f compose.physical.yaml up --build
+#
+# The ZKTeco device must be configured to send data to this computer's IP
+# on port 8080 (or whatever FOG_ADMS_PORT is set to).
+
+services:
+  sao-paulo:
+    image: ${FOG_IMAGE:-hr-fog:stage4}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    init: true
+    command: ["serve"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=16m
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 128
+    stop_grace_period: 10s
+    healthcheck:
+      test: ["CMD", "node", "src/cli.js", "health"]
+      interval: 10s
+      timeout: 8s
+      start_period: 3s
+      retries: 3
+    ports:
+      - "${FOG_ADMS_PORT:-8080}:8080"
+    environment:
+      FOG_NODE_ID: fog-sao-paulo
+      FOG_BRANCH_ID: sao-paulo
+      FOG_DEVICE_ID: zkteco-sp-01
+      FOG_DEVICE_TYPE: physical
+      FOG_DB_PATH: /data/events.sqlite
+      FOG_TIMEZONE: America/Sao_Paulo
+      FOG_CATALOG_PATH: /app/config/workers.sao-paulo.json
+      FOG_ADMS_PORT: "8080"
+      FOG_POLL_INTERVAL_MS: "5000"
+      FOG_BATCH_SIZE: "100"
+      FOG_RUN_ID: physical-v1
+      # Cloud sync — set these to enable synchronization with AWS
+      # FOG_SYNC_ENABLED: "true"
+      # FOG_SYNC_ENDPOINT: "https://your-api-gateway.execute-api.region.amazonaws.com/prod/api/fog/v1/ingest"
+      # FOG_SYNC_NODE_SECRET: "your-node-secret"
+      # FOG_SYNC_HEARTBEAT_ENDPOINT: "https://..."
+    volumes:
+      - sao-paulo-data:/data
+
+volumes:
+  sao-paulo-data:
